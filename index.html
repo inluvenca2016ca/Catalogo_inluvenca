@@ -1399,12 +1399,11 @@
     if (clienteTxt) lineas.push(`*Cliente / Negocio:* ${clienteTxt}`);
     lineas.push('');
 
-    seleccionados.forEach((p, i) => {
+    seleccionados.forEach((p) => {
       const cant = cantidadesPedido[p._uid] || 1;
-      const desc = p.descripcion || p.producto || p.codigo;
       const manejo = p.unidadManejo ? ` (${p.unidadManejo})` : '';
-      const precio = formatearPrecio(p.precio);
-      lineas.push(`${i + 1}. *${cant}* x ${desc}${manejo} — ${precio}`);
+      const desc = p.descripcion || p.producto || p.codigo;
+      lineas.push(`*${cant}*${manejo} — ${desc}`);
     });
     return lineas.join('\n');
   }
