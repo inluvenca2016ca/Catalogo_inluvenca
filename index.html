@@ -104,12 +104,10 @@
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
 
-    /* PDF: solo asesor y admin */
     .solo-pdf { display: none; }
     body.rol-asesor .solo-pdf,
     body.rol-admin .solo-pdf { display: inline-block; }
 
-    /* Excel: solo admin */
     .solo-admin-export { display: none; }
     body.rol-admin .solo-admin-export { display: inline-block; }
 
@@ -350,7 +348,7 @@
 
 <header>
   <div class="brand-header">
-    <img id="logoEmpresaImg" src="" alt="Logo de la empresa" class="logo-empresa" />
+    <img id="logoEmpresaImg" src="logo.png" alt="Logo de la empresa" class="logo-empresa" onload="this.classList.add('visible')" onerror="this.classList.remove('visible')" />
     <div>
       <h1>Catálogo de productos <span class="rol-tag" id="etiquetaRol">Vista Cliente</span></h1>
     </div>
@@ -365,30 +363,33 @@
 <div class="container">
   <div class="panel-grid">
     <div class="card">
-      <h2>1. Cargar Fotos de Productos</h2>
-      <p>Busca primero por <b>Código</b> y luego por <b>Descripción</b> (ej. <i>LA COMADRE ACEITE VEGETAL 828ML (E).jpg</i>).</p>
+      <h2>1. Cargar Fotos Locales (Prueba)</h2>
+      <p>En la web publicada, sube tus imágenes a la carpeta <b>fotos/</b> del repositorio para que todos las vean automáticamente.</p>
       <label class="btn" for="inputFotos">Seleccionar Fotos</label>
       <input type="file" id="inputFotos" accept="image/*" multiple />
-      <div class="status" id="statusFotos">Fotos cargadas: 0</div>
+      <div class="status" id="statusFotos">Fotos locales: 0</div>
     </div>
 
     <div class="card">
-      <h2>2. Cargar Excel o CSV</h2>
-      <p>Sube tu archivo diario. Cruza las fotos por Código o Descripción y muestra la lista limpia con tus filtros.</p>
-      <label class="btn" for="inputExcel">Subir Excel o CSV</label>
+      <h2>2. Excel / CSV Remoto o Local</h2>
+      <p>En la web publicada, sube tu archivo como <b>catalogo.xlsx</b> (o <b>catalogo.csv</b>) en la raíz para carga automática, o súbelo aquí para probar.</p>
+      <div class="btn-row">
+        <label class="btn" for="inputExcel">Subir Excel o CSV</label>
+        <button type="button" class="btn btn-outline" onclick="cargarCatalogoRemoto()">Recargar catalogo.xlsx</button>
+      </div>
       <input type="file" id="inputExcel" accept=".xlsx,.xls,.csv" />
       <div class="status" id="statusExcel">Productos cargados: 0</div>
     </div>
 
     <div class="card">
       <h2>3. Logo y Opciones de Vista</h2>
-      <p>Sube el logotipo de tu empresa una sola vez y elige qué columnas ver.</p>
+      <p>Sube <b>logo.png</b> en la raíz del sitio para que salga siempre, o cárgala aquí en tu navegador.</p>
       <div class="btn-row">
         <label class="btn" for="inputLogo">Subir Logo</label>
         <input type="file" id="inputLogo" accept="image/*" />
         <button class="btn btn-outline" onclick="quitarLogo()">Quitar Logo</button>
       </div>
-      <div class="status" id="statusLogo">Logo: no cargado</div>
+      <div class="status" id="statusLogo">Logo: listo</div>
       <div class="checkbox-group" style="padding-top: 10px; padding-bottom: 6px;">
         <input type="checkbox" id="mostrarNegocio" onchange="renderTabla()" />
         <label for="mostrarNegocio">Mostrar columna "Unidad de negocio"</label>
@@ -476,7 +477,7 @@
       <tbody id="tablaCuerpo">
         <tr>
           <td colspan="9" style="text-align:center; padding: 30px; color: #64748b;">
-            Aún no hay productos cargados. Sube tus fotos y tu archivo Excel/CSV arriba.
+            Cargando catálogo...
           </td>
         </tr>
       </tbody>
@@ -485,7 +486,7 @@
 </div>
 
 <script>
-  const DB_NAME = 'CatalogoEmpresaDB_v2';
+  const DB_NAME = 'CatalogoEmpresaDB_v3';
   const DB_VERSION = 1;
   const CLAVE_ADMIN = 'Inluvenca.2026';
   const CLAVE_ASESOR = 'Ventas.2026';
@@ -495,109 +496,41 @@
   let fotosGuardadas = [];
   let fotosEnMemoria = {};
   let logoUrlActual = '';
-  let rolActual = 'cliente'; // 'cliente' | 'asesor' | 'admin'
+  let rolActual = 'cliente';
 
   const GUIA_CATEGORIAS = {
-    'aceite': 'Alimentos',
-    'arroz': 'Alimentos',
-    'avena': 'Alimentos',
-    'azucar': 'Alimentos',
-    'bases de tomate': 'Alimentos',
-    'cafe': 'Alimentos',
-    'cereales': 'Alimentos',
-    'compotas': 'Alimentos',
-    'condimentos': 'Alimentos',
-    'crema de arroz': 'Alimentos',
-    'cubitos': 'Alimentos',
-    'encurtidos': 'Alimentos',
-    'enlatados': 'Alimentos',
-    'frutos secos': 'Alimentos',
-    'granos': 'Alimentos',
-    'harina de maiz': 'Alimentos',
-    'harina de trigo': 'Alimentos',
-    'leche en polvo': 'Alimentos',
-    'margarina': 'Alimentos',
-    'mayonesa': 'Alimentos',
-    'panes': 'Alimentos',
-    'pasta': 'Alimentos',
-    'postres': 'Alimentos',
-    'reposteria': 'Alimentos',
-    'sal': 'Alimentos',
-    'salsa de tomate': 'Alimentos',
-    'sopas': 'Alimentos',
-    'untables': 'Alimentos',
-    'vinagre': 'Alimentos',
-    'yogurt': 'Alimentos',
-
-    'agua': 'Bebidas',
-    'bebidas en polvo': 'Bebidas',
-    'jugos': 'Bebidas',
-    'leche liquida': 'Bebidas',
-    'licores': 'Bebidas',
-    'malta': 'Bebidas',
-    'refrescos': 'Bebidas',
-    'soda': 'Bebidas',
-
-    'chocolates': 'Confitería',
-    'confiteria': 'Confitería',
-    'galletas': 'Confitería',
-    'panques': 'Confitería',
-    'snacks': 'Confitería',
-
+    'aceite': 'Alimentos', 'arroz': 'Alimentos', 'avena': 'Alimentos', 'azucar': 'Alimentos',
+    'bases de tomate': 'Alimentos', 'cafe': 'Alimentos', 'cereales': 'Alimentos', 'compotas': 'Alimentos',
+    'condimentos': 'Alimentos', 'crema de arroz': 'Alimentos', 'cubitos': 'Alimentos', 'encurtidos': 'Alimentos',
+    'enlatados': 'Alimentos', 'frutos secos': 'Alimentos', 'granos': 'Alimentos', 'harina de maiz': 'Alimentos',
+    'harina de trigo': 'Alimentos', 'leche en polvo': 'Alimentos', 'margarina': 'Alimentos', 'mayonesa': 'Alimentos',
+    'panes': 'Alimentos', 'pasta': 'Alimentos', 'postres': 'Alimentos', 'reposteria': 'Alimentos',
+    'sal': 'Alimentos', 'salsa de tomate': 'Alimentos', 'sopas': 'Alimentos', 'untables': 'Alimentos',
+    'vinagre': 'Alimentos', 'yogurt': 'Alimentos',
+    'agua': 'Bebidas', 'bebidas en polvo': 'Bebidas', 'jugos': 'Bebidas', 'leche liquida': 'Bebidas',
+    'licores': 'Bebidas', 'malta': 'Bebidas', 'refrescos': 'Bebidas', 'soda': 'Bebidas',
+    'chocolates': 'Confitería', 'confiteria': 'Confitería', 'galletas': 'Confitería',
+    'panques': 'Confitería', 'snacks': 'Confitería',
     'cigarrillos': 'Cigarros, tabaco y chimó',
-
-    'cloro': 'Limpieza e Higiene',
-    'crema dental': 'Limpieza e Higiene',
-    'cuidado corporal': 'Limpieza e Higiene',
-    'desinfectante': 'Limpieza e Higiene',
-    'detergente': 'Limpieza e Higiene',
-    'detergente en polvo': 'Limpieza e Higiene',
-    'hogar': 'Limpieza e Higiene',
-    'jabon de tocador': 'Limpieza e Higiene',
-    'lavaplatos': 'Limpieza e Higiene',
-    'panales': 'Limpieza e Higiene',
-    'papel higienico': 'Limpieza e Higiene',
-    'servilletas': 'Limpieza e Higiene',
+    'cloro': 'Limpieza e Higiene', 'crema dental': 'Limpieza e Higiene', 'cuidado corporal': 'Limpieza e Higiene',
+    'desinfectante': 'Limpieza e Higiene', 'detergente': 'Limpieza e Higiene', 'detergente en polvo': 'Limpieza e Higiene',
+    'hogar': 'Limpieza e Higiene', 'jabon de tocador': 'Limpieza e Higiene', 'lavaplatos': 'Limpieza e Higiene',
+    'panales': 'Limpieza e Higiene', 'papel higienico': 'Limpieza e Higiene', 'servilletas': 'Limpieza e Higiene',
     'toallas sanitarias': 'Limpieza e Higiene',
-
     'papeleria': 'Papelería',
-
-    'congelados': 'Embutidos',
-    'embutidos': 'Embutidos',
-    'lacteos quesos': 'Embutidos',
-    'manteca': 'Embutidos',
-
-    'carbon': 'Camping',
-    'purina': 'Purina',
-
-    'casilleros': 'Otros',
-    'entretenimiento': 'Otros',
-    'inluvenca': 'Otros'
+    'congelados': 'Embutidos', 'embutidos': 'Embutidos', 'lacteos quesos': 'Embutidos', 'manteca': 'Embutidos',
+    'carbon': 'Camping', 'purina': 'Purina',
+    'casilleros': 'Otros', 'entretenimiento': 'Otros', 'inluvenca': 'Otros'
   };
 
   const RUBROS_LISTA = [
-    'Alimentos',
-    'Bebidas',
-    'Confitería',
-    'Limpieza e Higiene',
-    'Cigarros, tabaco y chimó',
-    'Papelería',
-    'Embutidos',
-    'Camping',
-    'Purina',
-    'Otros'
+    'Alimentos', 'Bebidas', 'Confitería', 'Limpieza e Higiene',
+    'Cigarros, tabaco y chimó', 'Papelería', 'Embutidos', 'Camping', 'Purina', 'Otros'
   ];
 
   const TIPOS_NEGOCIO_LISTA = [
-    'Kioskos',
-    'Bodegas',
-    'Supermercado',
-    'Licorerías',
-    'Bodegones',
-    'Frutería',
-    'Carnicería / Charcutería',
-    'Abastos',
-    'Mayorista'
+    'Kioskos', 'Bodegas', 'Supermercado', 'Licorerías', 'Bodegones',
+    'Frutería', 'Carnicería / Charcutería', 'Abastos', 'Mayorista'
   ];
 
   let rubrosSeleccionados = new Set();
@@ -605,13 +538,12 @@
   let categoriasSeleccionadas = new Set();
   let negociosSeleccionados = new Set();
   let productosMarcados = new Set();
-  let cantidadesPedido = {}; // { [_uid]: numero }
+  let cantidadesPedido = {};
   let soloVerMarcados = false;
 
   function actualizarRolUI() {
     document.body.classList.remove('rol-cliente', 'rol-asesor', 'rol-admin');
     document.body.classList.add(`rol-${rolActual}`);
-
     const tag = document.getElementById('etiquetaRol');
     const btn = document.getElementById('btnAcceso');
 
@@ -663,6 +595,7 @@
 
   function setStatus(id, msg, isError = false) {
     const el = document.getElementById(id);
+    if (!el) return;
     el.textContent = msg;
     el.classList.toggle('error', isError);
   }
@@ -674,18 +607,14 @@
       img.classList.add('visible');
       setStatus('statusLogo', 'Logo guardado y visible');
     } else {
-      img.src = '';
-      img.classList.remove('visible');
-      setStatus('statusLogo', 'Logo: no cargado');
+      img.src = 'logo.png';
+      setStatus('statusLogo', 'Logo: usando logo.png si existe en la carpeta');
     }
   }
 
   function iniciarDB() {
     return new Promise((resolve) => {
-      if (!('indexedDB' in window)) {
-        resolve(null);
-        return;
-      }
+      if (!('indexedDB' in window)) return resolve(null);
       const request = indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = (e) => {
         const database = e.target.result;
@@ -696,13 +625,8 @@
           database.createObjectStore('datos', { keyPath: 'id' });
         }
       };
-      request.onsuccess = (e) => {
-        db = e.target.result;
-        resolve(db);
-      };
-      request.onerror = () => {
-        resolve(null);
-      };
+      request.onsuccess = (e) => { db = e.target.result; resolve(db); };
+      request.onerror = () => resolve(null);
     });
   }
 
@@ -735,70 +659,19 @@
   function detectarRubro(producto) {
     const catNorm = normalizarTexto(producto.categoria).replace(/\s+/g, ' ');
     if (GUIA_CATEGORIAS[catNorm]) return GUIA_CATEGORIAS[catNorm];
-
     for (const [claveCat, rubroGuia] of Object.entries(GUIA_CATEGORIAS)) {
-      if (catNorm && (catNorm.includes(claveCat) || claveCat.includes(catNorm))) {
-        return rubroGuia;
-      }
+      if (catNorm && (catNorm.includes(claveCat) || claveCat.includes(catNorm))) return rubroGuia;
     }
-
-    const txt = normalizarTexto(`${producto.categoria} ${producto.descripcion} ${producto.producto}`);
-    if (txt.includes('cigarro') || txt.includes('tabaco') || txt.includes('chimo')) return 'Cigarros, tabaco y chimó';
-    if (txt.includes('papeleria') || txt.includes('cuaderno') || txt.includes('lapiz')) return 'Papelería';
-    if (txt.includes('detergente') || txt.includes('cloro') || txt.includes('jabon') || txt.includes('crema dental') || txt.includes('panal') || txt.includes('higienico')) return 'Limpieza e Higiene';
-    if (txt.includes('chocolate') || txt.includes('galleta') || txt.includes('snack') || txt.includes('caramelo')) return 'Confitería';
-    if (txt.includes('agua') || txt.includes('refresco') || txt.includes('jugo') || txt.includes('malta') || txt.includes('licor') || txt.includes('soda')) return 'Bebidas';
-    if (txt.includes('aceite') || txt.includes('arroz') || txt.includes('harina') || txt.includes('pasta') || txt.includes('cafe') || txt.includes('azucar')) return 'Alimentos';
     return 'Otros';
   }
 
   function detectarTiposNegocio(producto) {
     const rubro = detectarRubro(producto);
-    const catNorm = normalizarTexto(producto.categoria);
-    const txt = normalizarTexto(`${producto.categoria} ${producto.descripcion} ${producto.producto}`);
-
-    if (rubro === 'Cigarros, tabaco y chimó') {
-      return ['Kioskos', 'Bodegas', 'Licorerías', 'Bodegones', 'Abastos', 'Mayorista'];
-    }
-    if (rubro === 'Papelería') {
-      return ['Kioskos', 'Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
-    }
-    if (rubro === 'Limpieza e Higiene') {
-      const base = ['Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
-      if (catNorm.includes('panal') || catNorm.includes('papel higienico') || catNorm.includes('jabon de tocador') || catNorm.includes('crema dental')) {
-        base.push('Kioskos');
-      }
-      return base;
-    }
-    if (rubro === 'Confitería') {
+    if (rubro === 'Cigarros, tabaco y chimó' || rubro === 'Papelería' || rubro === 'Confitería') {
       return ['Kioskos', 'Bodegas', 'Supermercado', 'Licorerías', 'Bodegones', 'Abastos', 'Mayorista'];
     }
-    if (rubro === 'Bebidas') {
-      const base = ['Bodegas', 'Supermercado', 'Licorerías', 'Bodegones', 'Abastos', 'Mayorista'];
-      if (catNorm.includes('agua') || catNorm.includes('jugo') || catNorm.includes('malta') || catNorm.includes('refresco') || catNorm.includes('soda')) {
-        base.push('Kioskos');
-      }
-      return base;
-    }
     if (rubro === 'Embutidos') {
-      const base = ['Supermercado', 'Bodegones', 'Carnicería / Charcutería', 'Abastos', 'Mayorista'];
-      if (catNorm.includes('lacteos quesos') || catNorm.includes('manteca')) {
-        base.push('Bodegas');
-      }
-      return base;
-    }
-    if (rubro === 'Alimentos') {
-      const base = ['Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
-      if (catNorm.includes('frutos secos') || txt.includes('fruta') || txt.includes('verdura') || txt.includes('vegetal')) {
-        base.push('Frutería');
-      }
-      if (catNorm.includes('lacteos quesos') || txt.includes('queso') || txt.includes('jamon')) {
-        base.push('Carnicería / Charcutería');
-      }
-      return base;
-    }
-    if (rubro === 'Purina' || rubro === 'Camping') {
-      return ['Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
+      return ['Supermercado', 'Bodegones', 'Carnicería / Charcutería', 'Abastos', 'Mayorista'];
     }
     return ['Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
   }
@@ -812,27 +685,18 @@
         url: item.url || URL.createObjectURL(item.blob)
       };
     });
-    setStatus('statusFotos', `Fotos cargadas: ${fotosGuardadas.length}`);
+    setStatus('statusFotos', `Fotos locales: ${fotosGuardadas.length}`);
   }
 
   async function cargarFotosGuardadas() {
-    if (!db) {
-      reconstruirMapaFotos(Object.values(fotosEnMemoria));
-      return;
-    }
+    if (!db) return reconstruirMapaFotos(Object.values(fotosEnMemoria));
     return new Promise((resolve) => {
       try {
         const tx = db.transaction('fotos', 'readonly');
-        const store = tx.objectStore('fotos');
-        const req = store.getAll();
-        req.onsuccess = () => {
-          reconstruirMapaFotos(req.result || []);
-          resolve();
-        };
+        const req = tx.objectStore('fotos').getAll();
+        req.onsuccess = () => { reconstruirMapaFotos(req.result || []); resolve(); };
         req.onerror = () => resolve();
-      } catch (err) {
-        resolve();
-      }
+      } catch (err) { resolve(); }
     });
   }
 
@@ -841,8 +705,7 @@
     return new Promise((resolve) => {
       try {
         const tx = db.transaction('datos', 'readonly');
-        const store = tx.objectStore('datos');
-        const req = store.get('logoEmpresa');
+        const req = tx.objectStore('datos').get('logoEmpresa');
         req.onsuccess = () => {
           if (req.result && req.result.blob) {
             logoUrlActual = URL.createObjectURL(req.result.blob);
@@ -851,47 +714,98 @@
           resolve();
         };
         req.onerror = () => resolve();
-      } catch (err) {
-        resolve();
-      }
+      } catch (err) { resolve(); }
     });
   }
 
+  function procesarWorkbook(arrayBuffer, origenLabel) {
+    const data = new Uint8Array(arrayBuffer);
+    const workbook = XLSX.read(data, { type: 'array' });
+    const firstSheet = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[firstSheet];
+    const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
+
+    productos = rows.map((row, idx) => {
+      const codigo = limpiarCodigo(obtenerCampo(row, ['codigo', 'código', 'cod', 'sku']));
+      const producto = String(obtenerCampo(row, ['producto', 'nombre'])).trim();
+      const descripcion = String(obtenerCampo(row, ['descripcion', 'descripción', 'detalle'])).trim();
+      const categoria = String(obtenerCampo(row, ['categoria', 'categoría', 'linea', 'línea'])).trim();
+      const unidadNegocio = String(obtenerCampo(row, ['unidad de negocio', 'unidad negocio', 'negocio'])).trim();
+      const unidadManejo = String(obtenerCampo(row, ['unidad de manejo', 'unidad manejo', 'empaque', 'unidad'])).trim();
+      const dispRaw = obtenerCampo(row, ['disponibilidad', 'existencia', 'stock', 'inventario']);
+      const disponibilidad = parseFloat(String(dispRaw).replace(',', '.')) || 0;
+      const precioRaw = obtenerCampo(row, ['precios en dolares', 'precio en dolares', 'precios en dólares', 'precio en dólares', 'precio', 'precio $', 'usd']);
+
+      const item = {
+        codigo, producto, descripcion, categoria,
+        unidadNegocio, unidadManejo, disponibilidad, precio: precioRaw
+      };
+      item._uid = claveUnicaProducto(item, idx);
+      return item;
+    }).filter(p => p.codigo !== '' || p.producto !== '' || p.descripcion !== '');
+
+    rubrosSeleccionados.clear();
+    tiposNegocioSeleccionados.clear();
+    categoriasSeleccionadas.clear();
+    negociosSeleccionados.clear();
+    productosMarcados.clear();
+    cantidadesPedido = {};
+    soloVerMarcados = false;
+    actualizarBotonSoloMarcados();
+
+    setStatus('statusExcel', `Productos cargados (${origenLabel}): ${productos.length}`);
+    poblarFiltros();
+    renderTabla();
+  }
+
+  async function cargarCatalogoRemoto() {
+    const candidatos = ['catalogo.xlsx', 'catalogo.csv'];
+    for (const archivo of candidatos) {
+      try {
+        const resp = await fetch(`${archivo}?v=${Date.now()}`, { cache: 'no-store' });
+        if (resp.ok) {
+          const buf = await resp.arrayBuffer();
+          procesarWorkbook(buf, archivo);
+          return true;
+        }
+      } catch (e) {}
+    }
+    return false;
+  }
+
   async function cargarProductosGuardados() {
-    if (!db) return;
+    const cargadoRemoto = await cargarCatalogoRemoto();
+    if (cargadoRemoto || !db) return;
     return new Promise((resolve) => {
       try {
         const tx = db.transaction('datos', 'readonly');
-        const store = tx.objectStore('datos');
-        const req = store.get('listaActual');
+        const req = tx.objectStore('datos').get('listaActual');
         req.onsuccess = () => {
-          if (req.result) {
-            productos = (req.result.items || []).map((p, i) => ({
+          if (req.result && (req.result.items || []).length) {
+            productos = req.result.items.map((p, i) => ({
               ...p,
               _uid: p._uid || claveUnicaProducto(p, i)
             }));
-            setStatus('statusExcel', `Productos cargados: ${productos.length}`);
+            setStatus('statusExcel', `Productos cargados (guardados): ${productos.length}`);
             poblarFiltros();
+            renderTabla();
+          } else {
             renderTabla();
           }
           resolve();
         };
-        req.onerror = () => resolve();
-      } catch (err) {
-        resolve();
-      }
+        req.onerror = () => { renderTabla(); resolve(); };
+      } catch (err) { renderTabla(); resolve(); }
     });
   }
 
   document.getElementById('inputLogo').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     const buf = await file.arrayBuffer();
     const blob = new Blob([buf], { type: file.type || 'image/png' });
     logoUrlActual = URL.createObjectURL(blob);
     aplicarLogoEnVista(logoUrlActual);
-
     if (db) {
       const tx = db.transaction('datos', 'readwrite');
       tx.objectStore('datos').put({ id: 'logoEmpresa', blob });
@@ -911,27 +825,16 @@
   function guardarFotoIndividual(archivo) {
     return new Promise((resolve) => {
       const nombre = archivo.name.trim();
-      const bufferPromise = archivo.arrayBuffer();
-
-      bufferPromise.then((buf) => {
+      archivo.arrayBuffer().then((buf) => {
         const blob = new Blob([buf], { type: archivo.type || 'image/jpeg' });
         fotosEnMemoria[nombre] = { nombreArchivo: nombre, blob };
-
-        if (!db) {
-          resolve(true);
-          return;
-        }
-
+        if (!db) return resolve(true);
         try {
           const tx = db.transaction('fotos', 'readwrite');
-          const store = tx.objectStore('fotos');
-          store.put({ nombreArchivo: nombre, blob });
+          tx.objectStore('fotos').put({ nombreArchivo: nombre, blob });
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
-          tx.onabort = () => resolve(false);
-        } catch (e) {
-          resolve(false);
-        }
+        } catch (e) { resolve(false); }
       }).catch(() => resolve(false));
     });
   }
@@ -939,19 +842,12 @@
   document.getElementById('inputFotos').addEventListener('change', async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-
-    let guardadasOk = 0;
     for (let i = 0; i < files.length; i++) {
       setStatus('statusFotos', `Guardando foto ${i + 1} de ${files.length}...`);
-      const ok = await guardarFotoIndividual(files[i]);
-      if (ok) guardadasOk++;
+      await guardarFotoIndividual(files[i]);
     }
-
     await cargarFotosGuardadas();
     renderTabla();
-    if (guardadasOk < files.length) {
-      setStatus('statusFotos', `Guardadas ${guardadasOk} de ${files.length} fotos en PC (algunas quedaron solo en sesión).`, true);
-    }
     e.target.value = '';
   });
 
@@ -968,54 +864,10 @@
   document.getElementById('inputExcel').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheet = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheet];
-        const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
-
-        productos = rows.map((row, idx) => {
-          const codigo = limpiarCodigo(obtenerCampo(row, ['codigo', 'código', 'cod', 'sku']));
-          const producto = String(obtenerCampo(row, ['producto', 'nombre'])).trim();
-          const descripcion = String(obtenerCampo(row, ['descripcion', 'descripción', 'detalle'])).trim();
-          const categoria = String(obtenerCampo(row, ['categoria', 'categoría', 'linea', 'línea'])).trim();
-          const unidadNegocio = String(obtenerCampo(row, ['unidad de negocio', 'unidad negocio', 'negocio'])).trim();
-          const unidadManejo = String(obtenerCampo(row, ['unidad de manejo', 'unidad manejo', 'empaque', 'unidad'])).trim();
-          const dispRaw = obtenerCampo(row, ['disponibilidad', 'existencia', 'stock', 'inventario']);
-          const disponibilidad = parseFloat(String(dispRaw).replace(',', '.')) || 0;
-          const precioRaw = obtenerCampo(row, ['precios en dolares', 'precio en dolares', 'precios en dólares', 'precio en dólares', 'precio', 'precio $', 'usd']);
-
-          const item = {
-            codigo,
-            producto,
-            descripcion,
-            categoria,
-            unidadNegocio,
-            unidadManejo,
-            disponibilidad,
-            precio: precioRaw
-          };
-          item._uid = claveUnicaProducto(item, idx);
-          return item;
-        }).filter(p => p.codigo !== '' || p.producto !== '' || p.descripcion !== '');
-
-        rubrosSeleccionados.clear();
-        tiposNegocioSeleccionados.clear();
-        categoriasSeleccionadas.clear();
-        negociosSeleccionados.clear();
-        productosMarcados.clear();
-        cantidadesPedido = {};
-        soloVerMarcados = false;
-        actualizarBotonSoloMarcados();
-
-        setStatus('statusExcel', `Productos cargados: ${productos.length}`);
-        poblarFiltros();
-        renderTabla();
-
+        procesarWorkbook(evt.target.result, file.name);
         if (db) {
           const tx = db.transaction('datos', 'readwrite');
           tx.objectStore('datos').put({ id: 'listaActual', items: productos });
@@ -1086,22 +938,15 @@
   function actualizarTextoMulti(btnId, setSeleccion, textoDefecto, singular) {
     const btn = document.getElementById(btnId);
     const arr = [...setSeleccion];
-    if (!arr.length) {
-      btn.textContent = textoDefecto;
-    } else if (arr.length === 1) {
-      btn.textContent = `${singular}: ${arr[0]}`;
-    } else {
-      btn.textContent = `${arr.length} seleccionados`;
-    }
+    if (!arr.length) btn.textContent = textoDefecto;
+    else if (arr.length === 1) btn.textContent = `${singular}: ${arr[0]}`;
+    else btn.textContent = `${arr.length} seleccionados`;
   }
 
   function cambiarCheckMulti(input, ddId, btnId, textoDefecto, singular) {
     const setRef = obtenerSetPorDropdown(ddId);
-    if (input.checked) {
-      setRef.add(input.value);
-    } else {
-      setRef.delete(input.value);
-    }
+    if (input.checked) setRef.add(input.value);
+    else setRef.delete(input.value);
     actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
     renderTabla();
   }
@@ -1120,9 +965,7 @@
   function limpiarMulti(ddId, btnId, textoDefecto, singular) {
     const setRef = obtenerSetPorDropdown(ddId);
     setRef.clear();
-    document.querySelectorAll(`#${ddId} input[type="checkbox"]`).forEach(cb => {
-      cb.checked = false;
-    });
+    document.querySelectorAll(`#${ddId} input[type="checkbox"]`).forEach(cb => { cb.checked = false; });
     actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
     renderTabla();
   }
@@ -1141,64 +984,49 @@
     return '$ ' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  function buscarFoto(producto) {
-    if (!fotosGuardadas.length) return null;
+  function obtenerFotoUrl(producto) {
+    if (fotosGuardadas.length) {
+      const cod = limpiarCodigo(producto.codigo);
+      if (cod) {
+        const sinCeros = cod.replace(/^0+/, '');
+        const exacta = fotosGuardadas.find(f =>
+          f.codigoExacto === cod || (sinCeros && f.codigoExacto === sinCeros)
+        );
+        if (exacta) return exacta.url;
+      }
+      const descClave = normalizarClave(producto.descripcion);
+      if (descClave) {
+        const igualDesc = fotosGuardadas.find(f => f.clave === descClave);
+        if (igualDesc) return igualDesc.url;
+      }
+    }
 
     const cod = limpiarCodigo(producto.codigo);
     if (cod) {
-      const sinCeros = cod.replace(/^0+/, '');
-      const exacta = fotosGuardadas.find(f =>
-        f.codigoExacto === cod || (sinCeros && f.codigoExacto === sinCeros)
-      );
-      if (exacta) return exacta.url;
+      return `fotos/${encodeURIComponent(cod)}.jpg`;
     }
-
-    const descClave = normalizarClave(producto.descripcion);
-    if (descClave) {
-      const igualDesc = fotosGuardadas.find(f => f.clave === descClave);
-      if (igualDesc) return igualDesc.url;
-
-      const parcialDesc = fotosGuardadas.find(f =>
-        f.clave.length >= 4 && (descClave.includes(f.clave) || f.clave.includes(descClave))
-      );
-      if (parcialDesc) return parcialDesc.url;
-    }
-
     return null;
   }
 
   function obtenerFiltrados() {
     const textoRaw = document.getElementById('filtroTexto').value;
-    const terminos = textoRaw
-      .split(',')
-      .map(t => normalizarTexto(t))
-      .filter(Boolean);
-
+    const terminos = textoRaw.split(',').map(t => normalizarTexto(t)).filter(Boolean);
     const soloDisp = document.getElementById('soloDisponibles').checked;
 
     return productos
       .filter(p => {
         if (soloVerMarcados && !productosMarcados.has(p._uid)) return false;
         if (soloDisp && p.disponibilidad <= 0) return false;
-
-        if (rubrosSeleccionados.size > 0) {
-          const rubroProd = detectarRubro(p);
-          if (!rubrosSeleccionados.has(rubroProd)) return false;
-        }
-
+        if (rubrosSeleccionados.size > 0 && !rubrosSeleccionados.has(detectarRubro(p))) return false;
         if (tiposNegocioSeleccionados.size > 0) {
           const tiposProd = detectarTiposNegocio(p);
-          const coincideTipo = [...tiposNegocioSeleccionados].some(t => tiposProd.includes(t));
-          if (!coincideTipo) return false;
+          if (![...tiposNegocioSeleccionados].some(t => tiposProd.includes(t))) return false;
         }
-
         if (categoriasSeleccionadas.size > 0 && !categoriasSeleccionadas.has(p.categoria)) return false;
         if (rolActual === 'admin' && negociosSeleccionados.size > 0 && !negociosSeleccionados.has(p.unidadNegocio)) return false;
-
         if (terminos.length > 0) {
           const blob = normalizarTexto(`${p.codigo} ${p.producto} ${p.descripcion}`);
-          const coincideAlguno = terminos.some(term => blob.includes(term));
-          if (!coincideAlguno) return false;
+          if (!terminos.some(term => blob.includes(term))) return false;
         }
         return true;
       })
@@ -1207,7 +1035,6 @@
         const catB = String(b.categoria || '').trim();
         const cmpCat = catA.localeCompare(catB, 'es', { sensitivity: 'base' });
         if (cmpCat !== 0) return cmpCat;
-
         const descA = String(a.descripcion || a.producto || '').trim();
         const descB = String(b.descripcion || b.producto || '').trim();
         return descA.localeCompare(descB, 'es', { sensitivity: 'base' });
@@ -1215,16 +1042,9 @@
   }
 
   function exportarExcelFiltrado() {
-    if (rolActual !== 'admin') {
-      alert('Solo la administración puede exportar a Excel.');
-      return;
-    }
+    if (rolActual !== 'admin') return alert('Solo la administración puede exportar a Excel.');
     const lista = obtenerFiltrados();
-    if (!lista.length) {
-      alert('No hay productos en la vista actual para exportar.');
-      return;
-    }
-
+    if (!lista.length) return alert('No hay productos en la vista actual para exportar.');
     const incluirNegocio = document.getElementById('mostrarNegocio').checked;
 
     const filasExportar = lista.map(p => {
@@ -1234,9 +1054,7 @@
         'Categoría': p.categoria,
         'Rubro': detectarRubro(p)
       };
-      if (incluirNegocio) {
-        fila['Unidad de negocio'] = p.unidadNegocio;
-      }
+      if (incluirNegocio) fila['Unidad de negocio'] = p.unidadNegocio;
       fila['Unidad de manejo'] = p.unidadManejo;
       fila['Disponibilidad'] = p.disponibilidad;
       fila['Precio ($)'] = p.precio;
@@ -1246,8 +1064,7 @@
     const hoja = XLSX.utils.json_to_sheet(filasExportar);
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, hoja, 'Catalogo');
-    const fechaHoy = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(libro, `Catalogo_Precios_${fechaHoy}.xlsx`);
+    XLSX.writeFile(libro, `Catalogo_Precios_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
   function toggleMarcarProducto(uid, checked) {
@@ -1285,9 +1102,7 @@
     visibles.forEach(p => {
       if (marcar) {
         productosMarcados.add(p._uid);
-        if (!cantidadesPedido[p._uid] || cantidadesPedido[p._uid] < 1) {
-          cantidadesPedido[p._uid] = 1;
-        }
+        if (!cantidadesPedido[p._uid] || cantidadesPedido[p._uid] < 1) cantidadesPedido[p._uid] = 1;
       } else {
         productosMarcados.delete(p._uid);
       }
@@ -1347,9 +1162,7 @@
 
     const clienteTxt = document.getElementById('nombreClientePedido').value.trim();
     const lineas = ['*Hola, quiero realizar el siguiente pedido:*'];
-    if (clienteTxt) {
-      lineas.push(`*Cliente / Negocio:* ${clienteTxt}`);
-    }
+    if (clienteTxt) lineas.push(`*Cliente / Negocio:* ${clienteTxt}`);
     lineas.push('');
 
     seleccionados.forEach((p, i) => {
@@ -1359,33 +1172,24 @@
       const precio = formatearPrecio(p.precio);
       lineas.push(`${i + 1}. *${cant}* x ${desc}${manejo} — ${precio}`);
     });
-
     return lineas.join('\n');
   }
 
   function mostrarAvisoCopiado(texto) {
     const el = document.getElementById('estadoCopiado');
     el.textContent = texto;
-    setTimeout(() => {
-      if (el.textContent === texto) el.textContent = '';
-    }, 4000);
+    setTimeout(() => { if (el.textContent === texto) el.textContent = ''; }, 4000);
   }
 
   async function copiarPedidoWhatsApp() {
     const texto = construirTextoWhatsApp();
-    if (!texto) {
-      alert('Marca al menos un producto o coloca una cantidad mayor a 0 para armar el texto.');
-      return;
-    }
-
+    if (!texto) return alert('Marca al menos un producto o coloca una cantidad mayor a 0.');
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(texto);
-        mostrarAvisoCopiado('Texto del pedido copiado. ¡Listo para pegar en WhatsApp!');
-        return;
+        return mostrarAvisoCopiado('Texto del pedido copiado. ¡Listo para pegar en WhatsApp!');
       }
     } catch (e) {}
-
     const temp = document.createElement('textarea');
     temp.value = texto;
     document.body.appendChild(temp);
@@ -1397,27 +1201,17 @@
 
   function abrirWhatsAppConPedido() {
     const texto = construirTextoWhatsApp();
-    if (!texto) {
-      alert('Marca al menos un producto o coloca una cantidad mayor a 0 para enviar el pedido.');
-      return;
-    }
-    const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
-    window.open(url, '_blank', 'noopener');
+    if (!texto) return alert('Marca al menos un producto o coloca una cantidad mayor a 0.');
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   }
 
   function renderTabla() {
     const verNegocio = rolActual === 'admin' && document.getElementById('mostrarNegocio').checked;
     const verSeleccion = document.getElementById('mostrarSeleccion').checked;
 
-    document.querySelectorAll('.col-negocio').forEach(el => {
-      el.classList.toggle('oculta', !verNegocio);
-    });
-    document.querySelectorAll('.col-seleccion').forEach(el => {
-      el.classList.toggle('oculta', !verSeleccion);
-    });
-    document.querySelectorAll('.col-cantidad').forEach(el => {
-      el.classList.toggle('oculta', !verSeleccion);
-    });
+    document.querySelectorAll('.col-negocio').forEach(el => el.classList.toggle('oculta', !verNegocio));
+    document.querySelectorAll('.col-seleccion').forEach(el => el.classList.toggle('oculta', !verSeleccion));
+    document.querySelectorAll('.col-cantidad').forEach(el => el.classList.toggle('oculta', !verSeleccion));
 
     const filtrados = obtenerFiltrados();
     actualizarContadorMarcados();
@@ -1428,14 +1222,14 @@
 
     const tbody = document.getElementById('tablaCuerpo');
     if (!filtrados.length) {
-      tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center; padding: 24px; color: #64748b;">No hay productos que coincidan con los filtros seleccionados.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center; padding: 24px; color: #64748b;">No hay productos disponibles o no hay datos cargados aún.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = filtrados.map(p => {
-      const imgUrl = buscarFoto(p);
+      const imgUrl = obtenerFotoUrl(p);
       const celdaFoto = imgUrl
-        ? `<img src="${imgUrl}" alt="${p.descripcion || p.codigo}" class="prod-img" />`
+        ? `<img src="${imgUrl}" alt="${p.descripcion || p.codigo}" class="prod-img" onerror="this.outerHTML='<div class=\\'no-img\\'>Sin imagen</div>'" />`
         : `<div class="no-img">Sin imagen</div>`;
       const isChecked = productosMarcados.has(p._uid) ? 'checked' : '';
       const cantVal = cantidadesPedido[p._uid] !== undefined ? cantidadesPedido[p._uid] : '';
@@ -1462,25 +1256,15 @@
   }
 
   function limpiarTodo() {
-    if (!confirm('¿Segura que deseas borrar todas las fotos y datos guardados en este navegador?')) return;
+    if (!confirm('¿Segura que deseas borrar los datos guardados en este navegador?')) return;
     fotosEnMemoria = {};
     fotosGuardadas = [];
     productos = [];
-    rubrosSeleccionados.clear();
-    tiposNegocioSeleccionados.clear();
-    categoriasSeleccionadas.clear();
-    negociosSeleccionados.clear();
     productosMarcados.clear();
     cantidadesPedido = {};
-    soloVerMarcados = false;
     logoUrlActual = '';
     aplicarLogoEnVista('');
-    actualizarBotonSoloMarcados();
-    setStatus('statusFotos', 'Fotos cargadas: 0');
-    setStatus('statusExcel', 'Productos cargados: 0');
-    poblarFiltros();
     renderTabla();
-
     if (db) {
       const tx1 = db.transaction('fotos', 'readwrite');
       tx1.objectStore('fotos').clear();
