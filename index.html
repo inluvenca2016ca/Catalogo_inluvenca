@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo de productos</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #059669;
+      --whatsapp: #16a34a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-empresa {
+      max-height: 54px;
+      max-width: 170px;
+      object-fit: contain;
+      background: white;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: none;
+    }
+    .logo-empresa.visible { display: block; }
+
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .rol-tag {
+      font-size: 0.78rem;
+      background: rgba(255,255,255,0.16);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-left: 8px;
+      font-weight: 600;
+    }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .container { max-width: 1320px; margin: 20px auto; padding: 0 16px; }
+
+    .panel-grid {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    body.rol-admin .panel-grid { display: grid; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 1rem;
+      color: var(--primary);
+    }
+    .card p { margin: 0 0 12px 0; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+
+    .btn {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-green { background: var(--accent); }
+    .btn-whatsapp { background: var(--whatsapp); }
+    .btn-teal { background: #0f766e; }
+    .btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-light-outline { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.65); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+
+    /* PDF: solo asesor y admin */
+    .solo-pdf { display: none; }
+    body.rol-asesor .solo-pdf,
+    body.rol-admin .solo-pdf { display: inline-block; }
+
+    /* Excel: solo admin */
+    .solo-admin-export { display: none; }
+    body.rol-admin .solo-admin-export { display: inline-block; }
+
+    input[type="file"] { display: none; }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #0f766e;
+      font-weight: 600;
+    }
+    .status.error { color: #b91c1c; }
+
+    .filters {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 4px; position: relative; }
+    .filter-group.span-2 { grid-column: span 2; }
+    @media (max-width: 640px) {
+      .filter-group.span-2 { grid-column: span 1; }
+    }
+
+    .admin-only-filter { display: none; }
+    body.rol-admin .admin-only-filter { display: flex; }
+
+    .filter-group label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .filter-group input[type="text"], .filter-group select, .multi-btn {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: white;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      width: 100%;
+    }
+    .filter-group input[type="text"] { cursor: text; }
+
+    .multi-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      margin-top: 4px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .multi-dropdown.open { display: block; }
+    .multi-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .multi-item:hover { background: var(--primary-light); }
+    .multi-actions {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      gap: 6px;
+    }
+    .multi-actions button {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .selection-toolbar {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+    .selection-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .pedido-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid #bfdbfe;
+    }
+    .cliente-input {
+      padding: 7px 10px;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: white;
+      min-width: 220px;
+      flex: 1;
+      max-width: 340px;
+    }
+    .msg-copiado {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #15803d;
+    }
+
+    .qty-input {
+      width: 74px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th {
+      background: var(--primary-light);
+      color: var(--primary);
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:hover { background: #f8fafc; }
+
+    .prod-img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: white;
+      display: block;
+    }
+    .no-img {
+      width: 68px;
+      height: 68px;
+      border-radius: 6px;
+      border: 1px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: #94a3b8;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .price-cell { font-weight: 700; color: #065f46; white-space: nowrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .col-negocio.oculta, .col-seleccion.oculta, .col-cantidad.oculta { display: none; }
+
+    @media print {
+      body:not(.rol-asesor):not(.rol-admin) * {
+        display: none !important;
+      }
+      .panel-grid, .filters, .selection-toolbar, .no-print, .col-seleccion, .col-cantidad { display: none !important; }
+      body { background: white; }
+      header {
+        background: white !important;
+        color: #1e293b !important;
+        border-bottom: 2px solid #1e3a8a;
+        padding: 10px 0;
+      }
+      .logo-empresa {
+        max-height: 62px;
+        border: none;
+        padding: 0;
+      }
+      .container { max-width: 100%; margin: 12px 0 0 0; padding: 0; }
+      .table-wrap { border: none; }
+      th { background: #1e3a8a !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand-header">
+    <img id="logoEmpresaImg" src="" alt="Logo de la empresa" class="logo-empresa" />
+    <div>
+      <h1>Catálogo de productos <span class="rol-tag" id="etiquetaRol">Vista Cliente</span></h1>
+    </div>
+  </div>
+  <div class="header-actions no-print">
+    <button type="button" class="btn btn-teal btn-sm solo-admin-export" onclick="exportarExcelFiltrado()">Exportar Excel</button>
+    <button type="button" class="btn btn-light-outline btn-sm" id="btnAcceso" onclick="gestionarAcceso()">Acceso Ventas / Admin</button>
+    <button type="button" class="btn btn-green solo-pdf" onclick="exportarPDF()">Imprimir / Guardar PDF</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="panel-grid">
+    <div class="card">
+      <h2>1. Cargar Fotos de Productos</h2>
+      <p>Busca primero por <b>Código</b> y luego por <b>Descripción</b> (ej. <i>LA COMADRE ACEITE VEGETAL 828ML (E).jpg</i>).</p>
+      <label class="btn" for="inputFotos">Seleccionar Fotos</label>
+      <input type="file" id="inputFotos" accept="image/*" multiple />
+      <div class="status" id="statusFotos">Fotos cargadas: 0</div>
+    </div>
+
+    <div class="card">
+      <h2>2. Cargar Excel o CSV</h2>
+      <p>Sube tu archivo diario. Cruza las fotos por Código o Descripción y muestra la lista limpia con tus filtros.</p>
+      <label class="btn" for="inputExcel">Subir Excel o CSV</label>
+      <input type="file" id="inputExcel" accept=".xlsx,.xls,.csv" />
+      <div class="status" id="statusExcel">Productos cargados: 0</div>
+    </div>
+
+    <div class="card">
+      <h2>3. Logo y Opciones de Vista</h2>
+      <p>Sube el logotipo de tu empresa una sola vez y elige qué columnas ver.</p>
+      <div class="btn-row">
+        <label class="btn" for="inputLogo">Subir Logo</label>
+        <input type="file" id="inputLogo" accept="image/*" />
+        <button class="btn btn-outline" onclick="quitarLogo()">Quitar Logo</button>
+      </div>
+      <div class="status" id="statusLogo">Logo: no cargado</div>
+      <div class="checkbox-group" style="padding-top: 10px; padding-bottom: 6px;">
+        <input type="checkbox" id="mostrarNegocio" onchange="renderTabla()" />
+        <label for="mostrarNegocio">Mostrar columna "Unidad de negocio"</label>
+      </div>
+      <div class="checkbox-group" style="padding-top: 0; padding-bottom: 10px;">
+        <input type="checkbox" id="mostrarSeleccion" checked onchange="renderTabla()" />
+        <label for="mostrarSeleccion">Mostrar casilla y cantidad para pedir</label>
+      </div>
+      <button class="btn btn-outline" onclick="limpiarTodo()">Borrar datos guardados</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="filter-group span-2">
+      <label>Buscar (separa varios términos con coma: ej. aceite, harina)</label>
+      <input type="text" id="filtroTexto" placeholder="Ej. comadre, 828ml, aceite..." oninput="renderTabla()" />
+    </div>
+
+    <div class="filter-group" id="grupoRubro">
+      <label>Rubro (según guía)</label>
+      <button type="button" class="multi-btn" id="btnMultiRubro" onclick="toggleDropdown('ddRubro', event)">Todos los rubros</button>
+      <div class="multi-dropdown" id="ddRubro"></div>
+    </div>
+
+    <div class="filter-group" id="grupoTipoNegocio">
+      <label>Tipo de negocio</label>
+      <button type="button" class="multi-btn" id="btnMultiTipoNegocio" onclick="toggleDropdown('ddTipoNegocio', event)">Todos los tipos</button>
+      <div class="multi-dropdown" id="ddTipoNegocio"></div>
+    </div>
+
+    <div class="filter-group" id="grupoMultiCategoria">
+      <label>Categoría exacta (Excel)</label>
+      <button type="button" class="multi-btn" id="btnMultiCategoria" onclick="toggleDropdown('ddCategoria', event)">Todas las categorías</button>
+      <div class="multi-dropdown" id="ddCategoria"></div>
+    </div>
+
+    <div class="filter-group admin-only-filter" id="grupoMultiNegocio">
+      <label>Unidad de negocio (solo admin)</label>
+      <button type="button" class="multi-btn" id="btnMultiNegocio" onclick="toggleDropdown('ddNegocio', event)">Todas las unidades</button>
+      <div class="multi-dropdown" id="ddNegocio"></div>
+    </div>
+
+    <div class="checkbox-group">
+      <input type="checkbox" id="soloDisponibles" checked onchange="renderTabla()" />
+      <label for="soloDisponibles">Solo con disponibilidad &gt; 0</label>
+    </div>
+  </div>
+
+  <div class="selection-toolbar">
+    <div class="selection-top">
+      <div>
+        Productos marcados: <strong id="conteoMarcados">0</strong>
+      </div>
+      <div class="btn-row" style="margin-top: 0;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="marcarVisibles(true)">Marcar visibles</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="limpiarMarcados()">Desmarcar todos</button>
+        <button type="button" class="btn btn-sm" id="btnSoloMarcados" onclick="alternarSoloMarcados()">Ver solo marcados</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="resetearFiltros()">Limpiar filtros</button>
+      </div>
+    </div>
+
+    <div class="pedido-bar">
+      <input type="text" id="nombreClientePedido" class="cliente-input" placeholder="Tu nombre o negocio (opcional para el pedido)" />
+      <button type="button" class="btn btn-whatsapp btn-sm" onclick="copiarPedidoWhatsApp()">Copiar texto WhatsApp</button>
+      <button type="button" class="btn btn-green btn-sm" onclick="abrirWhatsAppConPedido()">Enviar por WhatsApp</button>
+      <span class="msg-copiado" id="estadoCopiado"></span>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-seleccion">Elegir</th>
+          <th class="col-cantidad">Cant.</th>
+          <th>Foto</th>
+          <th>Descripción</th>
+          <th>Categoría</th>
+          <th class="col-negocio oculta">Unidad Negocio</th>
+          <th>Unidad Manejo</th>
+          <th>Disponibilidad</th>
+          <th>Precio ($)</th>
+        </tr>
+      </thead>
+      <tbody id="tablaCuerpo">
+        <tr>
+          <td colspan="9" style="text-align:center; padding: 30px; color: #64748b;">
+            Aún no hay productos cargados. Sube tus fotos y tu archivo Excel/CSV arriba.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const DB_NAME = 'CatalogoEmpresaDB_v2';
+  const DB_VERSION = 1;
+  const CLAVE_ADMIN = 'Inluvenca.2026';
+  const CLAVE_ASESOR = 'Ventas.2026';
+
+  let db = null;
+  let productos = [];
+  let fotosGuardadas = [];
+  let fotosEnMemoria = {};
+  let logoUrlActual = '';
+  let rolActual = 'cliente'; // 'cliente' | 'asesor' | 'admin'
+
+  const GUIA_CATEGORIAS = {
+    'aceite': 'Alimentos',
+    'arroz': 'Alimentos',
+    'avena': 'Alimentos',
+    'azucar': 'Alimentos',
+    'bases de tomate': 'Alimentos',
+    'cafe': 'Alimentos',
+    'cereales': 'Alimentos',
+    'compotas': 'Alimentos',
+    'condimentos': 'Alimentos',
+    'crema de arroz': 'Alimentos',
+    'cubitos': 'Alimentos',
+    'encurtidos': 'Alimentos',
+    'enlatados': 'Alimentos',
+    'frutos secos': 'Alimentos',
+    'granos': 'Alimentos',
+    'harina de maiz': 'Alimentos',
+    'harina de trigo': 'Alimentos',
+    'leche en polvo': 'Alimentos',
+    'margarina': 'Alimentos',
+    'mayonesa': 'Alimentos',
+    'panes': 'Alimentos',
+    'pasta': 'Alimentos',
+    'postres': 'Alimentos',
+    'reposteria': 'Alimentos',
+    'sal': 'Alimentos',
+    'salsa de tomate': 'Alimentos',
+    'sopas': 'Alimentos',
+    'untables': 'Alimentos',
+    'vinagre': 'Alimentos',
+    'yogurt': 'Alimentos',
+
+    'agua': 'Bebidas',
+    'bebidas en polvo': 'Bebidas',
+    'jugos': 'Bebidas',
+    'leche liquida': 'Bebidas',
+    'licores': 'Bebidas',
+    'malta': 'Bebidas',
+    'refrescos': 'Bebidas',
+    'soda': 'Bebidas',
+
+    'chocolates': 'Confitería',
+    'confiteria': 'Confitería',
+    'galletas': 'Confitería',
+    'panques': 'Confitería',
+    'snacks': 'Confitería',
+
+    'cigarrillos': 'Cigarros, tabaco y chimó',
+
+    'cloro': 'Limpieza e Higiene',
+    'crema dental': 'Limpieza e Higiene',
+    'cuidado corporal': 'Limpieza e Higiene',
+    'desinfectante': 'Limpieza e Higiene',
+    'detergente': 'Limpieza e Higiene',
+    'detergente en polvo': 'Limpieza e Higiene',
+    'hogar': 'Limpieza e Higiene',
+    'jabon de tocador': 'Limpieza e Higiene',
+    'lavaplatos': 'Limpieza e Higiene',
+    'panales': 'Limpieza e Higiene',
+    'papel higienico': 'Limpieza e Higiene',
+    'servilletas': 'Limpieza e Higiene',
+    'toallas sanitarias': 'Limpieza e Higiene',
+
+    'papeleria': 'Papelería',
+
+    'congelados': 'Embutidos',
+    'embutidos': 'Embutidos',
+    'lacteos quesos': 'Embutidos',
+    'manteca': 'Embutidos',
+
+    'carbon': 'Camping',
+    'purina': 'Purina',
+
+    'casilleros': 'Otros',
+    'entretenimiento': 'Otros',
+    'inluvenca': 'Otros'
+  };
+
+  const RUBROS_LISTA = [
+    'Alimentos',
+    'Bebidas',
+    'Confitería',
+    'Limpieza e Higiene',
+    'Cigarros, tabaco y chimó',
+    'Papelería',
+    'Embutidos',
+    'Camping',
+    'Purina',
+    'Otros'
+  ];
+
+  const TIPOS_NEGOCIO_LISTA = [
+    'Kioskos',
+    'Bodegas',
+    'Supermercado',
+    'Licorerías',
+    'Bodegones',
+    'Frutería',
+    'Carnicería / Charcutería',
+    'Abastos',
+    'Mayorista'
+  ];
+
+  let rubrosSeleccionados = new Set();
+  let tiposNegocioSeleccionados = new Set();
+  let categoriasSeleccionadas = new Set();
+  let negociosSeleccionados = new Set();
+  let productosMarcados = new Set();
+  let cantidadesPedido = {}; // { [_uid]: numero }
+  let soloVerMarcados = false;
+
+  function actualizarRolUI() {
+    document.body.classList.remove('rol-cliente', 'rol-asesor', 'rol-admin');
+    document.body.classList.add(`rol-${rolActual}`);
+
+    const tag = document.getElementById('etiquetaRol');
+    const btn = document.getElementById('btnAcceso');
+
+    if (rolActual === 'admin') {
+      tag.textContent = 'Modo Admin';
+      btn.textContent = 'Salir';
+    } else if (rolActual === 'asesor') {
+      tag.textContent = 'Modo Asesor';
+      btn.textContent = 'Salir';
+      negociosSeleccionados.clear();
+      document.getElementById('mostrarNegocio').checked = false;
+      renderMultiDropdown('ddNegocio', 'btnMultiNegocio', productos.map(p => p.unidadNegocio), negociosSeleccionados, 'Todas las unidades', 'Negocio', true);
+    } else {
+      tag.textContent = 'Vista Cliente';
+      btn.textContent = 'Acceso Ventas / Admin';
+      negociosSeleccionados.clear();
+      document.getElementById('mostrarNegocio').checked = false;
+      renderMultiDropdown('ddNegocio', 'btnMultiNegocio', productos.map(p => p.unidadNegocio), negociosSeleccionados, 'Todas las unidades', 'Negocio', true);
+    }
+    renderTabla();
+  }
+
+  function gestionarAcceso() {
+    if (rolActual !== 'cliente') {
+      rolActual = 'cliente';
+      actualizarRolUI();
+      return;
+    }
+    const ingreso = prompt('Ingresa tu clave de Asesor de Ventas o Administradora:');
+    if (ingreso === null) return;
+    if (ingreso === CLAVE_ADMIN) {
+      rolActual = 'admin';
+      actualizarRolUI();
+    } else if (ingreso === CLAVE_ASESOR) {
+      rolActual = 'asesor';
+      actualizarRolUI();
+    } else {
+      alert('Clave incorrecta.');
+    }
+  }
+
+  function exportarPDF() {
+    if (rolActual !== 'asesor' && rolActual !== 'admin') {
+      alert('Solo los asesores de ventas y la administración pueden exportar a PDF.');
+      return;
+    }
+    window.print();
+  }
+
+  function setStatus(id, msg, isError = false) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.toggle('error', isError);
+  }
+
+  function aplicarLogoEnVista(url) {
+    const img = document.getElementById('logoEmpresaImg');
+    if (url) {
+      img.src = url;
+      img.classList.add('visible');
+      setStatus('statusLogo', 'Logo guardado y visible');
+    } else {
+      img.src = '';
+      img.classList.remove('visible');
+      setStatus('statusLogo', 'Logo: no cargado');
+    }
+  }
+
+  function iniciarDB() {
+    return new Promise((resolve) => {
+      if (!('indexedDB' in window)) {
+        resolve(null);
+        return;
+      }
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains('fotos')) {
+          database.createObjectStore('fotos', { keyPath: 'nombreArchivo' });
+        }
+        if (!database.objectStoreNames.contains('datos')) {
+          database.createObjectStore('datos', { keyPath: 'id' });
+        }
+      };
+      request.onsuccess = (e) => {
+        db = e.target.result;
+        resolve(db);
+      };
+      request.onerror = () => {
+        resolve(null);
+      };
+    });
+  }
+
+  function normalizarClave(txt) {
+    return String(txt || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  function normalizarTexto(txt) {
+    return String(txt || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function limpiarCodigo(val) {
+    return String(val ?? '').trim();
+  }
+
+  function claveUnicaProducto(p, idx) {
+    return `${limpiarCodigo(p.codigo)}||${normalizarTexto(p.descripcion || p.producto)}||${idx}`;
+  }
+
+  function detectarRubro(producto) {
+    const catNorm = normalizarTexto(producto.categoria).replace(/\s+/g, ' ');
+    if (GUIA_CATEGORIAS[catNorm]) return GUIA_CATEGORIAS[catNorm];
+
+    for (const [claveCat, rubroGuia] of Object.entries(GUIA_CATEGORIAS)) {
+      if (catNorm && (catNorm.includes(claveCat) || claveCat.includes(catNorm))) {
+        return rubroGuia;
+      }
+    }
+
+    const txt = normalizarTexto(`${producto.categoria} ${producto.descripcion} ${producto.producto}`);
+    if (txt.includes('cigarro') || txt.includes('tabaco') || txt.includes('chimo')) return 'Cigarros, tabaco y chimó';
+    if (txt.includes('papeleria') || txt.includes('cuaderno') || txt.includes('lapiz')) return 'Papelería';
+    if (txt.includes('detergente') || txt.includes('cloro') || txt.includes('jabon') || txt.includes('crema dental') || txt.includes('panal') || txt.includes('higienico')) return 'Limpieza e Higiene';
+    if (txt.includes('chocolate') || txt.includes('galleta') || txt.includes('snack') || txt.includes('caramelo')) return 'Confitería';
+    if (txt.includes('agua') || txt.includes('refresco') || txt.includes('jugo') || txt.includes('malta') || txt.includes('licor') || txt.includes('soda')) return 'Bebidas';
+    if (txt.includes('aceite') || txt.includes('arroz') || txt.includes('harina') || txt.includes('pasta') || txt.includes('cafe') || txt.includes('azucar')) return 'Alimentos';
+    return 'Otros';
+  }
+
+  function detectarTiposNegocio(producto) {
+    const rubro = detectarRubro(producto);
+    const catNorm = normalizarTexto(producto.categoria);
+    const txt = normalizarTexto(`${producto.categoria} ${producto.descripcion} ${producto.producto}`);
+
+    if (rubro === 'Cigarros, tabaco y chimó') {
+      return ['Kioskos', 'Bodegas', 'Licorerías', 'Bodegones', 'Abastos', 'Mayorista'];
+    }
+    if (rubro === 'Papelería') {
+      return ['Kioskos', 'Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
+    }
+    if (rubro === 'Limpieza e Higiene') {
+      const base = ['Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
+      if (catNorm.includes('panal') || catNorm.includes('papel higienico') || catNorm.includes('jabon de tocador') || catNorm.includes('crema dental')) {
+        base.push('Kioskos');
+      }
+      return base;
+    }
+    if (rubro === 'Confitería') {
+      return ['Kioskos', 'Bodegas', 'Supermercado', 'Licorerías', 'Bodegones', 'Abastos', 'Mayorista'];
+    }
+    if (rubro === 'Bebidas') {
+      const base = ['Bodegas', 'Supermercado', 'Licorerías', 'Bodegones', 'Abastos', 'Mayorista'];
+      if (catNorm.includes('agua') || catNorm.includes('jugo') || catNorm.includes('malta') || catNorm.includes('refresco') || catNorm.includes('soda')) {
+        base.push('Kioskos');
+      }
+      return base;
+    }
+    if (rubro === 'Embutidos') {
+      const base = ['Supermercado', 'Bodegones', 'Carnicería / Charcutería', 'Abastos', 'Mayorista'];
+      if (catNorm.includes('lacteos quesos') || catNorm.includes('manteca')) {
+        base.push('Bodegas');
+      }
+      return base;
+    }
+    if (rubro === 'Alimentos') {
+      const base = ['Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
+      if (catNorm.includes('frutos secos') || txt.includes('fruta') || txt.includes('verdura') || txt.includes('vegetal')) {
+        base.push('Frutería');
+      }
+      if (catNorm.includes('lacteos quesos') || txt.includes('queso') || txt.includes('jamon')) {
+        base.push('Carnicería / Charcutería');
+      }
+      return base;
+    }
+    if (rubro === 'Purina' || rubro === 'Camping') {
+      return ['Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
+    }
+    return ['Bodegas', 'Supermercado', 'Bodegones', 'Abastos', 'Mayorista'];
+  }
+
+  function reconstruirMapaFotos(listaObjetos) {
+    fotosGuardadas = listaObjetos.map(item => {
+      const sinExt = String(item.nombreArchivo || '').replace(/\.[^/.]+$/, '').trim();
+      return {
+        codigoExacto: sinExt,
+        clave: normalizarClave(sinExt),
+        url: item.url || URL.createObjectURL(item.blob)
+      };
+    });
+    setStatus('statusFotos', `Fotos cargadas: ${fotosGuardadas.length}`);
+  }
+
+  async function cargarFotosGuardadas() {
+    if (!db) {
+      reconstruirMapaFotos(Object.values(fotosEnMemoria));
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('fotos', 'readonly');
+        const store = tx.objectStore('fotos');
+        const req = store.getAll();
+        req.onsuccess = () => {
+          reconstruirMapaFotos(req.result || []);
+          resolve();
+        };
+        req.onerror = () => resolve();
+      } catch (err) {
+        resolve();
+      }
+    });
+  }
+
+  async function cargarLogoGuardado() {
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('datos', 'readonly');
+        const store = tx.objectStore('datos');
+        const req = store.get('logoEmpresa');
+        req.onsuccess = () => {
+          if (req.result && req.result.blob) {
+            logoUrlActual = URL.createObjectURL(req.result.blob);
+            aplicarLogoEnVista(logoUrlActual);
+          }
+          resolve();
+        };
+        req.onerror = () => resolve();
+      } catch (err) {
+        resolve();
+      }
+    });
+  }
+
+  async function cargarProductosGuardados() {
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('datos', 'readonly');
+        const store = tx.objectStore('datos');
+        const req = store.get('listaActual');
+        req.onsuccess = () => {
+          if (req.result) {
+            productos = (req.result.items || []).map((p, i) => ({
+              ...p,
+              _uid: p._uid || claveUnicaProducto(p, i)
+            }));
+            setStatus('statusExcel', `Productos cargados: ${productos.length}`);
+            poblarFiltros();
+            renderTabla();
+          }
+          resolve();
+        };
+        req.onerror = () => resolve();
+      } catch (err) {
+        resolve();
+      }
+    });
+  }
+
+  document.getElementById('inputLogo').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const buf = await file.arrayBuffer();
+    const blob = new Blob([buf], { type: file.type || 'image/png' });
+    logoUrlActual = URL.createObjectURL(blob);
+    aplicarLogoEnVista(logoUrlActual);
+
+    if (db) {
+      const tx = db.transaction('datos', 'readwrite');
+      tx.objectStore('datos').put({ id: 'logoEmpresa', blob });
+    }
+    e.target.value = '';
+  });
+
+  function quitarLogo() {
+    logoUrlActual = '';
+    aplicarLogoEnVista('');
+    if (db) {
+      const tx = db.transaction('datos', 'readwrite');
+      tx.objectStore('datos').delete('logoEmpresa');
+    }
+  }
+
+  function guardarFotoIndividual(archivo) {
+    return new Promise((resolve) => {
+      const nombre = archivo.name.trim();
+      const bufferPromise = archivo.arrayBuffer();
+
+      bufferPromise.then((buf) => {
+        const blob = new Blob([buf], { type: archivo.type || 'image/jpeg' });
+        fotosEnMemoria[nombre] = { nombreArchivo: nombre, blob };
+
+        if (!db) {
+          resolve(true);
+          return;
+        }
+
+        try {
+          const tx = db.transaction('fotos', 'readwrite');
+          const store = tx.objectStore('fotos');
+          store.put({ nombreArchivo: nombre, blob });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        } catch (e) {
+          resolve(false);
+        }
+      }).catch(() => resolve(false));
+    });
+  }
+
+  document.getElementById('inputFotos').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    let guardadasOk = 0;
+    for (let i = 0; i < files.length; i++) {
+      setStatus('statusFotos', `Guardando foto ${i + 1} de ${files.length}...`);
+      const ok = await guardarFotoIndividual(files[i]);
+      if (ok) guardadasOk++;
+    }
+
+    await cargarFotosGuardadas();
+    renderTabla();
+    if (guardadasOk < files.length) {
+      setStatus('statusFotos', `Guardadas ${guardadasOk} de ${files.length} fotos en PC (algunas quedaron solo en sesión).`, true);
+    }
+    e.target.value = '';
+  });
+
+  function obtenerCampo(fila, posiblesNombres) {
+    const claves = Object.keys(fila);
+    for (const nombre of posiblesNombres) {
+      const objetivo = normalizarTexto(nombre);
+      const encontrada = claves.find(k => normalizarTexto(k) === objetivo);
+      if (encontrada !== undefined) return fila[encontrada];
+    }
+    return '';
+  }
+
+  document.getElementById('inputExcel').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheet];
+        const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
+
+        productos = rows.map((row, idx) => {
+          const codigo = limpiarCodigo(obtenerCampo(row, ['codigo', 'código', 'cod', 'sku']));
+          const producto = String(obtenerCampo(row, ['producto', 'nombre'])).trim();
+          const descripcion = String(obtenerCampo(row, ['descripcion', 'descripción', 'detalle'])).trim();
+          const categoria = String(obtenerCampo(row, ['categoria', 'categoría', 'linea', 'línea'])).trim();
+          const unidadNegocio = String(obtenerCampo(row, ['unidad de negocio', 'unidad negocio', 'negocio'])).trim();
+          const unidadManejo = String(obtenerCampo(row, ['unidad de manejo', 'unidad manejo', 'empaque', 'unidad'])).trim();
+          const dispRaw = obtenerCampo(row, ['disponibilidad', 'existencia', 'stock', 'inventario']);
+          const disponibilidad = parseFloat(String(dispRaw).replace(',', '.')) || 0;
+          const precioRaw = obtenerCampo(row, ['precios en dolares', 'precio en dolares', 'precios en dólares', 'precio en dólares', 'precio', 'precio $', 'usd']);
+
+          const item = {
+            codigo,
+            producto,
+            descripcion,
+            categoria,
+            unidadNegocio,
+            unidadManejo,
+            disponibilidad,
+            precio: precioRaw
+          };
+          item._uid = claveUnicaProducto(item, idx);
+          return item;
+        }).filter(p => p.codigo !== '' || p.producto !== '' || p.descripcion !== '');
+
+        rubrosSeleccionados.clear();
+        tiposNegocioSeleccionados.clear();
+        categoriasSeleccionadas.clear();
+        negociosSeleccionados.clear();
+        productosMarcados.clear();
+        cantidadesPedido = {};
+        soloVerMarcados = false;
+        actualizarBotonSoloMarcados();
+
+        setStatus('statusExcel', `Productos cargados: ${productos.length}`);
+        poblarFiltros();
+        renderTabla();
+
+        if (db) {
+          const tx = db.transaction('datos', 'readwrite');
+          tx.objectStore('datos').put({ id: 'listaActual', items: productos });
+        }
+      } catch (err) {
+        setStatus('statusExcel', 'Error al leer el archivo Excel/CSV.', true);
+      }
+      e.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  function toggleDropdown(id, event) {
+    event.stopPropagation();
+    document.querySelectorAll('.multi-dropdown').forEach(dd => {
+      if (dd.id !== id) dd.classList.remove('open');
+    });
+    document.getElementById(id).classList.toggle('open');
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.multi-dropdown') && !e.target.closest('.multi-btn')) {
+      document.querySelectorAll('.multi-dropdown').forEach(dd => dd.classList.remove('open'));
+    }
+  });
+
+  function obtenerSetPorDropdown(ddId) {
+    if (ddId === 'ddRubro') return rubrosSeleccionados;
+    if (ddId === 'ddTipoNegocio') return tiposNegocioSeleccionados;
+    if (ddId === 'ddCategoria') return categoriasSeleccionadas;
+    return negociosSeleccionados;
+  }
+
+  function renderMultiDropdown(ddId, btnId, valores, setSeleccion, textoDefecto, singular, ordenarAlfabeticamente = true) {
+    const dd = document.getElementById(ddId);
+    const unicos = ordenarAlfabeticamente
+      ? [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
+      : [...new Set(valores.filter(Boolean))];
+
+    for (const val of [...setSeleccion]) {
+      if (!unicos.includes(val)) setSeleccion.delete(val);
+    }
+
+    const actionsHtml = `
+      <div class="multi-actions">
+        <button type="button" onclick="seleccionarTodosMulti('${ddId}', '${btnId}', '${textoDefecto}', '${singular}')">Todos</button>
+        <button type="button" onclick="limpiarMulti('${ddId}', '${btnId}', '${textoDefecto}', '${singular}')">Limpiar</button>
+      </div>
+    `;
+
+    const itemsHtml = unicos.length
+      ? unicos.map(v => {
+          const checked = setSeleccion.has(v) ? 'checked' : '';
+          const escaped = v.replace(/"/g, '&quot;');
+          return `
+            <label class="multi-item" onclick="event.stopPropagation()">
+              <input type="checkbox" value="${escaped}" ${checked} onchange="cambiarCheckMulti(this, '${ddId}', '${btnId}', '${textoDefecto}', '${singular}')" />
+              <span>${v}</span>
+            </label>
+          `;
+        }).join('')
+      : `<div style="padding:8px; color:#64748b; font-size:0.82rem;">Sin opciones disponibles</div>`;
+
+    dd.innerHTML = actionsHtml + itemsHtml;
+    actualizarTextoMulti(btnId, setSeleccion, textoDefecto, singular);
+  }
+
+  function actualizarTextoMulti(btnId, setSeleccion, textoDefecto, singular) {
+    const btn = document.getElementById(btnId);
+    const arr = [...setSeleccion];
+    if (!arr.length) {
+      btn.textContent = textoDefecto;
+    } else if (arr.length === 1) {
+      btn.textContent = `${singular}: ${arr[0]}`;
+    } else {
+      btn.textContent = `${arr.length} seleccionados`;
+    }
+  }
+
+  function cambiarCheckMulti(input, ddId, btnId, textoDefecto, singular) {
+    const setRef = obtenerSetPorDropdown(ddId);
+    if (input.checked) {
+      setRef.add(input.value);
+    } else {
+      setRef.delete(input.value);
+    }
+    actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
+    renderTabla();
+  }
+
+  function seleccionarTodosMulti(ddId, btnId, textoDefecto, singular) {
+    const setRef = obtenerSetPorDropdown(ddId);
+    setRef.clear();
+    document.querySelectorAll(`#${ddId} input[type="checkbox"]`).forEach(cb => {
+      cb.checked = true;
+      setRef.add(cb.value);
+    });
+    actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
+    renderTabla();
+  }
+
+  function limpiarMulti(ddId, btnId, textoDefecto, singular) {
+    const setRef = obtenerSetPorDropdown(ddId);
+    setRef.clear();
+    document.querySelectorAll(`#${ddId} input[type="checkbox"]`).forEach(cb => {
+      cb.checked = false;
+    });
+    actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
+    renderTabla();
+  }
+
+  function poblarFiltros() {
+    renderMultiDropdown('ddRubro', 'btnMultiRubro', RUBROS_LISTA, rubrosSeleccionados, 'Todos los rubros', 'Rubro', false);
+    renderMultiDropdown('ddTipoNegocio', 'btnMultiTipoNegocio', TIPOS_NEGOCIO_LISTA, tiposNegocioSeleccionados, 'Todos los tipos', 'Tipo', false);
+    renderMultiDropdown('ddCategoria', 'btnMultiCategoria', productos.map(p => p.categoria), categoriasSeleccionadas, 'Todas las categorías', 'Categoría', true);
+    renderMultiDropdown('ddNegocio', 'btnMultiNegocio', productos.map(p => p.unidadNegocio), negociosSeleccionados, 'Todas las unidades', 'Negocio', true);
+  }
+
+  function formatearPrecio(val) {
+    if (val === '' || val === null || val === undefined) return '-';
+    const num = parseFloat(String(val).replace(/[^0-9.,-]/g, '').replace(',', '.'));
+    if (isNaN(num)) return String(val);
+    return '$ ' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function buscarFoto(producto) {
+    if (!fotosGuardadas.length) return null;
+
+    const cod = limpiarCodigo(producto.codigo);
+    if (cod) {
+      const sinCeros = cod.replace(/^0+/, '');
+      const exacta = fotosGuardadas.find(f =>
+        f.codigoExacto === cod || (sinCeros && f.codigoExacto === sinCeros)
+      );
+      if (exacta) return exacta.url;
+    }
+
+    const descClave = normalizarClave(producto.descripcion);
+    if (descClave) {
+      const igualDesc = fotosGuardadas.find(f => f.clave === descClave);
+      if (igualDesc) return igualDesc.url;
+
+      const parcialDesc = fotosGuardadas.find(f =>
+        f.clave.length >= 4 && (descClave.includes(f.clave) || f.clave.includes(descClave))
+      );
+      if (parcialDesc) return parcialDesc.url;
+    }
+
+    return null;
+  }
+
+  function obtenerFiltrados() {
+    const textoRaw = document.getElementById('filtroTexto').value;
+    const terminos = textoRaw
+      .split(',')
+      .map(t => normalizarTexto(t))
+      .filter(Boolean);
+
+    const soloDisp = document.getElementById('soloDisponibles').checked;
+
+    return productos
+      .filter(p => {
+        if (soloVerMarcados && !productosMarcados.has(p._uid)) return false;
+        if (soloDisp && p.disponibilidad <= 0) return false;
+
+        if (rubrosSeleccionados.size > 0) {
+          const rubroProd = detectarRubro(p);
+          if (!rubrosSeleccionados.has(rubroProd)) return false;
+        }
+
+        if (tiposNegocioSeleccionados.size > 0) {
+          const tiposProd = detectarTiposNegocio(p);
+          const coincideTipo = [...tiposNegocioSeleccionados].some(t => tiposProd.includes(t));
+          if (!coincideTipo) return false;
+        }
+
+        if (categoriasSeleccionadas.size > 0 && !categoriasSeleccionadas.has(p.categoria)) return false;
+        if (rolActual === 'admin' && negociosSeleccionados.size > 0 && !negociosSeleccionados.has(p.unidadNegocio)) return false;
+
+        if (terminos.length > 0) {
+          const blob = normalizarTexto(`${p.codigo} ${p.producto} ${p.descripcion}`);
+          const coincideAlguno = terminos.some(term => blob.includes(term));
+          if (!coincideAlguno) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const catA = String(a.categoria || '').trim();
+        const catB = String(b.categoria || '').trim();
+        const cmpCat = catA.localeCompare(catB, 'es', { sensitivity: 'base' });
+        if (cmpCat !== 0) return cmpCat;
+
+        const descA = String(a.descripcion || a.producto || '').trim();
+        const descB = String(b.descripcion || b.producto || '').trim();
+        return descA.localeCompare(descB, 'es', { sensitivity: 'base' });
+      });
+  }
+
+  function exportarExcelFiltrado() {
+    if (rolActual !== 'admin') {
+      alert('Solo la administración puede exportar a Excel.');
+      return;
+    }
+    const lista = obtenerFiltrados();
+    if (!lista.length) {
+      alert('No hay productos en la vista actual para exportar.');
+      return;
+    }
+
+    const incluirNegocio = document.getElementById('mostrarNegocio').checked;
+
+    const filasExportar = lista.map(p => {
+      const fila = {
+        'Código': p.codigo,
+        'Descripción': p.descripcion || p.producto,
+        'Categoría': p.categoria,
+        'Rubro': detectarRubro(p)
+      };
+      if (incluirNegocio) {
+        fila['Unidad de negocio'] = p.unidadNegocio;
+      }
+      fila['Unidad de manejo'] = p.unidadManejo;
+      fila['Disponibilidad'] = p.disponibilidad;
+      fila['Precio ($)'] = p.precio;
+      return fila;
+    });
+
+    const hoja = XLSX.utils.json_to_sheet(filasExportar);
+    const libro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro, hoja, 'Catalogo');
+    const fechaHoy = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(libro, `Catalogo_Precios_${fechaHoy}.xlsx`);
+  }
+
+  function toggleMarcarProducto(uid, checked) {
+    if (checked) {
+      productosMarcados.add(uid);
+      if (!cantidadesPedido[uid] || cantidadesPedido[uid] < 1) {
+        cantidadesPedido[uid] = 1;
+        const inputCant = document.getElementById(`cant_${CSS.escape(uid)}`);
+        if (inputCant) inputCant.value = 1;
+      }
+    } else {
+      productosMarcados.delete(uid);
+    }
+    actualizarContadorMarcados();
+  }
+
+  function cambiarCantidadProducto(uid, valor) {
+    const num = parseFloat(String(valor).replace(',', '.'));
+    if (!isNaN(num) && num > 0) {
+      cantidadesPedido[uid] = num;
+      productosMarcados.add(uid);
+      const chk = document.getElementById(`chk_${CSS.escape(uid)}`);
+      if (chk) chk.checked = true;
+    } else {
+      delete cantidadesPedido[uid];
+      productosMarcados.delete(uid);
+      const chk = document.getElementById(`chk_${CSS.escape(uid)}`);
+      if (chk) chk.checked = false;
+    }
+    actualizarContadorMarcados();
+  }
+
+  function marcarVisibles(marcar) {
+    const visibles = obtenerFiltrados();
+    visibles.forEach(p => {
+      if (marcar) {
+        productosMarcados.add(p._uid);
+        if (!cantidadesPedido[p._uid] || cantidadesPedido[p._uid] < 1) {
+          cantidadesPedido[p._uid] = 1;
+        }
+      } else {
+        productosMarcados.delete(p._uid);
+      }
+    });
+    actualizarContadorMarcados();
+    renderTabla();
+  }
+
+  function limpiarMarcados() {
+    productosMarcados.clear();
+    cantidadesPedido = {};
+    soloVerMarcados = false;
+    actualizarBotonSoloMarcados();
+    actualizarContadorMarcados();
+    renderTabla();
+  }
+
+  function actualizarBotonSoloMarcados() {
+    const btn = document.getElementById('btnSoloMarcados');
+    if (soloVerMarcados) {
+      btn.classList.remove('btn-sm');
+      btn.classList.add('btn-green', 'btn-sm');
+      btn.textContent = 'Mostrando solo marcados (ver todos)';
+    } else {
+      btn.classList.remove('btn-green');
+      btn.classList.add('btn-sm');
+      btn.textContent = 'Ver solo marcados';
+    }
+  }
+
+  function alternarSoloMarcados() {
+    soloVerMarcados = !soloVerMarcados;
+    actualizarBotonSoloMarcados();
+    renderTabla();
+  }
+
+  function resetearFiltros() {
+    document.getElementById('filtroTexto').value = '';
+    document.getElementById('soloDisponibles').checked = true;
+    rubrosSeleccionados.clear();
+    tiposNegocioSeleccionados.clear();
+    categoriasSeleccionadas.clear();
+    negociosSeleccionados.clear();
+    soloVerMarcados = false;
+    actualizarBotonSoloMarcados();
+    poblarFiltros();
+    renderTabla();
+  }
+
+  function actualizarContadorMarcados() {
+    document.getElementById('conteoMarcados').textContent = productosMarcados.size;
+  }
+
+  function construirTextoWhatsApp() {
+    const seleccionados = productos.filter(p => productosMarcados.has(p._uid));
+    if (!seleccionados.length) return null;
+
+    const clienteTxt = document.getElementById('nombreClientePedido').value.trim();
+    const lineas = ['*Hola, quiero realizar el siguiente pedido:*'];
+    if (clienteTxt) {
+      lineas.push(`*Cliente / Negocio:* ${clienteTxt}`);
+    }
+    lineas.push('');
+
+    seleccionados.forEach((p, i) => {
+      const cant = cantidadesPedido[p._uid] || 1;
+      const desc = p.descripcion || p.producto || p.codigo;
+      const manejo = p.unidadManejo ? ` (${p.unidadManejo})` : '';
+      const precio = formatearPrecio(p.precio);
+      lineas.push(`${i + 1}. *${cant}* x ${desc}${manejo} — ${precio}`);
+    });
+
+    return lineas.join('\n');
+  }
+
+  function mostrarAvisoCopiado(texto) {
+    const el = document.getElementById('estadoCopiado');
+    el.textContent = texto;
+    setTimeout(() => {
+      if (el.textContent === texto) el.textContent = '';
+    }, 4000);
+  }
+
+  async function copiarPedidoWhatsApp() {
+    const texto = construirTextoWhatsApp();
+    if (!texto) {
+      alert('Marca al menos un producto o coloca una cantidad mayor a 0 para armar el texto.');
+      return;
+    }
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(texto);
+        mostrarAvisoCopiado('Texto del pedido copiado. ¡Listo para pegar en WhatsApp!');
+        return;
+      }
+    } catch (e) {}
+
+    const temp = document.createElement('textarea');
+    temp.value = texto;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+    mostrarAvisoCopiado('Texto del pedido copiado. ¡Listo para pegar en WhatsApp!');
+  }
+
+  function abrirWhatsAppConPedido() {
+    const texto = construirTextoWhatsApp();
+    if (!texto) {
+      alert('Marca al menos un producto o coloca una cantidad mayor a 0 para enviar el pedido.');
+      return;
+    }
+    const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    window.open(url, '_blank', 'noopener');
+  }
+
+  function renderTabla() {
+    const verNegocio = rolActual === 'admin' && document.getElementById('mostrarNegocio').checked;
+    const verSeleccion = document.getElementById('mostrarSeleccion').checked;
+
+    document.querySelectorAll('.col-negocio').forEach(el => {
+      el.classList.toggle('oculta', !verNegocio);
+    });
+    document.querySelectorAll('.col-seleccion').forEach(el => {
+      el.classList.toggle('oculta', !verSeleccion);
+    });
+    document.querySelectorAll('.col-cantidad').forEach(el => {
+      el.classList.toggle('oculta', !verSeleccion);
+    });
+
+    const filtrados = obtenerFiltrados();
+    actualizarContadorMarcados();
+
+    let cols = 7;
+    if (verSeleccion) cols += 2;
+    if (verNegocio) cols++;
+
+    const tbody = document.getElementById('tablaCuerpo');
+    if (!filtrados.length) {
+      tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center; padding: 24px; color: #64748b;">No hay productos que coincidan con los filtros seleccionados.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtrados.map(p => {
+      const imgUrl = buscarFoto(p);
+      const celdaFoto = imgUrl
+        ? `<img src="${imgUrl}" alt="${p.descripcion || p.codigo}" class="prod-img" />`
+        : `<div class="no-img">Sin imagen</div>`;
+      const isChecked = productosMarcados.has(p._uid) ? 'checked' : '';
+      const cantVal = cantidadesPedido[p._uid] !== undefined ? cantidadesPedido[p._uid] : '';
+      const uidEsc = String(p._uid).replace(/'/g, "\\'");
+
+      return `
+        <tr>
+          <td class="col-seleccion ${verSeleccion ? '' : 'oculta'}">
+            <input type="checkbox" id="chk_${p._uid}" ${isChecked} onchange="toggleMarcarProducto('${uidEsc}', this.checked)" />
+          </td>
+          <td class="col-cantidad ${verSeleccion ? '' : 'oculta'}">
+            <input type="number" min="0" step="any" class="qty-input" id="cant_${p._uid}" value="${cantVal}" placeholder="0" oninput="cambiarCantidadProducto('${uidEsc}', this.value)" />
+          </td>
+          <td>${celdaFoto}</td>
+          <td>${p.descripcion || p.producto}</td>
+          <td>${p.categoria}</td>
+          <td class="col-negocio ${verNegocio ? '' : 'oculta'}">${p.unidadNegocio}</td>
+          <td>${p.unidadManejo}</td>
+          <td><span class="badge">${p.disponibilidad}</span></td>
+          <td class="price-cell">${formatearPrecio(p.precio)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function limpiarTodo() {
+    if (!confirm('¿Segura que deseas borrar todas las fotos y datos guardados en este navegador?')) return;
+    fotosEnMemoria = {};
+    fotosGuardadas = [];
+    productos = [];
+    rubrosSeleccionados.clear();
+    tiposNegocioSeleccionados.clear();
+    categoriasSeleccionadas.clear();
+    negociosSeleccionados.clear();
+    productosMarcados.clear();
+    cantidadesPedido = {};
+    soloVerMarcados = false;
+    logoUrlActual = '';
+    aplicarLogoEnVista('');
+    actualizarBotonSoloMarcados();
+    setStatus('statusFotos', 'Fotos cargadas: 0');
+    setStatus('statusExcel', 'Productos cargados: 0');
+    poblarFiltros();
+    renderTabla();
+
+    if (db) {
+      const tx1 = db.transaction('fotos', 'readwrite');
+      tx1.objectStore('fotos').clear();
+      const tx2 = db.transaction('datos', 'readwrite');
+      tx2.objectStore('datos').clear();
+    }
+  }
+
+  iniciarDB().then(async () => {
+    await cargarLogoGuardado();
+    await cargarFotosGuardadas();
+    await cargarProductosGuardados();
+    actualizarRolUI();
+  });
+</script>
+
+</body>
+</html>
