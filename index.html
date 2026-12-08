@@ -8,10 +8,11 @@
   <style>
     :root {
       --primary: #1e3a8a;
+      --primary-hover: #172554;
       --primary-light: #eff6ff;
       --accent: #059669;
       --whatsapp: #16a34a;
-      --bg: #f8fafc;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --text: #1e293b;
       --muted: #64748b;
@@ -19,26 +20,31 @@
     }
 
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
 
+    /* HEADER */
     header {
       background: var(--primary);
       color: white;
-      padding: 14px 24px;
+      padding: 12px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     }
     .brand-header {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
     .logo-empresa {
-      max-height: 54px;
-      max-width: 170px;
+      max-height: 46px;
+      max-width: 150px;
       object-fit: contain;
       background: white;
       padding: 4px 8px;
@@ -47,31 +53,31 @@
     }
     .logo-empresa.visible { display: block; }
 
-    header h1 { margin: 0; font-size: 1.25rem; }
+    header h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
     .rol-tag {
-      font-size: 0.78rem;
-      background: rgba(255,255,255,0.16);
+      font-size: 0.72rem;
+      background: rgba(255,255,255,0.18);
       padding: 3px 9px;
       border-radius: 999px;
-      margin-left: 8px;
       font-weight: 600;
     }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    .container { max-width: 1320px; margin: 20px auto; padding: 0 16px; }
+    .container { max-width: 1340px; margin: 16px auto; padding: 0 14px; }
 
+    /* PANEL ADMIN */
     .panel-grid {
       display: none;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      gap: 14px;
+      margin-bottom: 18px;
     }
     body.rol-admin .panel-grid { display: grid; }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 16px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
@@ -80,36 +86,46 @@
       font-size: 1rem;
       color: var(--primary);
     }
-    .card p { margin: 0 0 12px 0; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+    .card p { margin: 0 0 12px 0; font-size: 0.84rem; color: var(--muted); line-height: 1.4; }
 
+    /* BOTONES */
     .btn {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       background: var(--primary);
       color: white;
       border: none;
       padding: 9px 14px;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       text-align: center;
       text-decoration: none;
+      transition: background 0.15s, transform 0.1s;
     }
-    .btn:hover { opacity: 0.92; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:active { transform: scale(0.98); }
     .btn-green { background: var(--accent); }
+    .btn-green:hover { background: #047857; }
     .btn-whatsapp { background: var(--whatsapp); }
+    .btn-whatsapp:hover { background: #15803d; }
     .btn-teal { background: #0f766e; }
     .btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
     .btn-light-outline { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.65); }
+    .btn-light-outline:hover { background: rgba(255,255,255,0.12); }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
 
     .solo-pdf { display: none; }
     body.rol-asesor .solo-pdf,
-    body.rol-admin .solo-pdf { display: inline-block; }
+    body.rol-admin .solo-pdf { display: inline-flex; }
 
     .solo-admin-export { display: none; }
-    body.rol-admin .solo-admin-export { display: inline-block; }
+    body.rol-admin .solo-admin-export { display: inline-flex; }
 
     input[type="file"] { display: none; }
 
@@ -121,16 +137,18 @@
     }
     .status.error { color: #b91c1c; }
 
+    /* FILTROS */
     .filters {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
       align-items: end;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
     }
     .filter-group { display: flex; flex-direction: column; gap: 4px; position: relative; }
     .filter-group.span-2 { grid-column: span 2; }
@@ -141,11 +159,11 @@
     .admin-only-filter { display: none; }
     body.rol-admin .admin-only-filter { display: flex; }
 
-    .filter-group label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .filter-group label { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
     .filter-group input[type="text"], .filter-group select, .multi-btn {
-      padding: 8px 10px;
+      padding: 9px 10px;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 0.88rem;
       background: white;
       text-align: left;
@@ -154,6 +172,7 @@
       width: 100%;
     }
     .filter-group input[type="text"] { cursor: text; }
+    .filter-group input[type="text"]:focus { outline: none; border-color: var(--primary); }
 
     .multi-dropdown {
       display: none;
@@ -165,7 +184,7 @@
       background: white;
       border: 1px solid var(--border);
       border-radius: 8px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.14);
       margin-top: 4px;
       max-height: 260px;
       overflow-y: auto;
@@ -176,7 +195,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 6px;
+      padding: 6px;
       font-size: 0.85rem;
       border-radius: 4px;
       cursor: pointer;
@@ -205,16 +224,17 @@
       align-items: center;
       gap: 6px;
       padding-bottom: 8px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 600;
     }
 
+    /* BARRA DE PEDIDO / WHATSAPP */
     .selection-toolbar {
       background: var(--primary-light);
       border: 1px solid #bfdbfe;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 12px 14px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -236,12 +256,12 @@
       border-top: 1px solid #bfdbfe;
     }
     .cliente-input {
-      padding: 7px 10px;
+      padding: 8px 10px;
       border: 1px solid #93c5fd;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 0.85rem;
       background: white;
-      min-width: 220px;
+      min-width: 200px;
       flex: 1;
       max-width: 340px;
     }
@@ -251,96 +271,304 @@
       color: #15803d;
     }
 
-    .qty-input {
-      width: 74px;
-      padding: 6px 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      text-align: center;
-      font-weight: 600;
+    /* =======================================================
+       CUADRÍCULA ESTILO FARMATODO (RESPONSIVE PC Y TELÉFONO)
+       ======================================================= */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 16px;
     }
 
-    .table-wrap {
+    .product-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow-x: auto;
-    }
-
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th {
-      background: var(--primary-light);
-      color: var(--primary);
-      text-align: left;
-      padding: 10px 12px;
-      border-bottom: 2px solid var(--border);
-      white-space: nowrap;
-    }
-    td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
-    tr:hover { background: #f8fafc; }
-
-    .prod-img {
-      width: 68px;
-      height: 68px;
-      object-fit: contain;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: white;
-      display: block;
-    }
-    .no-img {
-      width: 68px;
-      height: 68px;
-      border-radius: 6px;
-      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.7rem;
-      color: #94a3b8;
-      text-align: center;
-      padding: 4px;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      position: relative;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+      border-color: #cbd5e1;
+    }
+    .product-card.selected-card {
+      border: 2px solid var(--primary);
+      background: #fcfdff;
     }
 
-    .price-cell { font-weight: 700; color: #065f46; white-space: nowrap; }
-    .badge {
+    /* Etiqueta superior de disponibilidad */
+    .card-top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .badge-disp {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 8px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      font-weight: 700;
       background: #e0f2fe;
       color: #0369a1;
     }
+    .badge-disp.agotado {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .card-code {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
 
-    .col-negocio.oculta, .col-seleccion.oculta, .col-cantidad.oculta { display: none; }
+    /* Contenedor de Imagen estilo E-commerce */
+    .card-img-box {
+      width: 100%;
+      height: 155px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      padding: 6px;
+      overflow: hidden;
+    }
+    .card-img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transition: transform 0.2s ease;
+    }
+    .product-card:hover .card-img-box img {
+      transform: scale(1.04);
+    }
+    .no-img-box {
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      text-align: center;
+      padding: 8px;
+    }
 
+    /* Textos de la tarjeta */
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 4px;
+    }
+    .card-cat {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      margin: 2px 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-subinfo {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: auto;
+      padding-top: 4px;
+    }
+    .card-negocio {
+      font-size: 0.74rem;
+      color: #0f766e;
+      font-weight: 600;
+    }
+
+    /* Pie de tarjeta: Precio + Botón Agregar estilo Farmatodo */
+    .card-footer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-price {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: #065f46;
+      letter-spacing: -0.01em;
+    }
+
+    /* Botón Agregar y Selector de Cantidad (+ / -) */
+    .btn-add-farmatodo {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn-add-farmatodo:hover {
+      background: var(--primary-hover);
+    }
+
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--primary-light);
+      border: 1.5px solid var(--primary);
+      border-radius: 999px;
+      padding: 2px;
+      width: 100%;
+    }
+    .stepper-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .stepper-btn:hover { background: var(--primary-hover); }
+    .stepper-input {
+      width: 54px;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--primary);
+      -moz-appearance: textfield;
+    }
+    .stepper-input::-webkit-outer-spin-button,
+    .stepper-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .stepper-input:focus { outline: none; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .oculta { display: none !important; }
+
+    /* AJUSTES ESPECÍFICOS PARA TELÉFONO (2 COLUMNAS ESTILO FARMATODO) */
+    @media (max-width: 600px) {
+      header { padding: 10px 14px; }
+      header h1 { font-size: 1rem; }
+      .logo-empresa { max-height: 38px; max-width: 120px; }
+      .container { padding: 0 10px; margin-top: 12px; }
+
+      .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .product-card {
+        padding: 9px;
+        border-radius: 10px;
+      }
+      .card-img-box {
+        height: 118px;
+        margin-bottom: 6px;
+        padding: 4px;
+      }
+      .card-title {
+        font-size: 0.82rem;
+        -webkit-line-clamp: 2;
+      }
+      .card-cat { font-size: 0.66rem; }
+      .card-subinfo { font-size: 0.72rem; }
+      .card-price { font-size: 1.02rem; }
+      .btn-add-farmatodo {
+        padding: 7px 8px;
+        font-size: 0.8rem;
+      }
+      .stepper-btn {
+        width: 26px;
+        height: 26px;
+        font-size: 1rem;
+      }
+      .stepper-input {
+        width: 42px;
+        font-size: 0.85rem;
+      }
+      .cliente-input {
+        max-width: 100%;
+        width: 100%;
+      }
+    }
+
+    /* ESTILOS DE IMPRESIÓN / PDF */
     @media print {
       body:not(.rol-asesor):not(.rol-admin) * {
         display: none !important;
       }
-      .panel-grid, .filters, .selection-toolbar, .no-print, .col-seleccion, .col-cantidad { display: none !important; }
-      body { background: white; }
+      .panel-grid, .filters, .selection-toolbar, .no-print, .card-action-area { display: none !important; }
+      body { background: white; padding: 0; }
       header {
+        position: static;
         background: white !important;
         color: #1e293b !important;
         border-bottom: 2px solid #1e3a8a;
+        box-shadow: none;
         padding: 10px 0;
       }
-      .logo-empresa {
-        max-height: 62px;
-        border: none;
-        padding: 0;
-      }
+      .logo-empresa { max-height: 58px; border: none; padding: 0; }
       .container { max-width: 100%; margin: 12px 0 0 0; padding: 0; }
-      .table-wrap { border: none; }
-      th { background: #1e3a8a !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      tr { break-inside: avoid; }
+      .products-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 10px;
+      }
+      .product-card {
+        break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+      }
+      .card-img-box { height: 100px; }
     }
   </style>
 </head>
@@ -356,11 +584,12 @@
   <div class="header-actions no-print">
     <button type="button" class="btn btn-teal btn-sm solo-admin-export" onclick="exportarExcelFiltrado()">Exportar Excel</button>
     <button type="button" class="btn btn-light-outline btn-sm" id="btnAcceso" onclick="gestionarAcceso()">Acceso Ventas / Admin</button>
-    <button type="button" class="btn btn-green solo-pdf" onclick="exportarPDF()">Imprimir / Guardar PDF</button>
+    <button type="button" class="btn btn-green btn-sm solo-pdf" onclick="exportarPDF()">Imprimir / Guardar PDF</button>
   </div>
 </header>
 
 <div class="container">
+  <!-- PANEL SOLO ADMIN -->
   <div class="panel-grid">
     <div class="card">
       <h2>1. Cargar Fotos Locales (Prueba)</h2>
@@ -391,21 +620,22 @@
       </div>
       <div class="status" id="statusLogo">Logo: listo</div>
       <div class="checkbox-group" style="padding-top: 10px; padding-bottom: 6px;">
-        <input type="checkbox" id="mostrarNegocio" onchange="renderTabla()" />
-        <label for="mostrarNegocio">Mostrar columna "Unidad de negocio"</label>
+        <input type="checkbox" id="mostrarNegocio" onchange="renderCatalogo()" />
+        <label for="mostrarNegocio">Mostrar "Unidad de negocio" en tarjetas</label>
       </div>
       <div class="checkbox-group" style="padding-top: 0; padding-bottom: 10px;">
-        <input type="checkbox" id="mostrarSeleccion" checked onchange="renderTabla()" />
-        <label for="mostrarSeleccion">Mostrar casilla y cantidad para pedir</label>
+        <input type="checkbox" id="mostrarSeleccion" checked onchange="renderCatalogo()" />
+        <label for="mostrarSeleccion">Mostrar botón "Agregar" para pedir</label>
       </div>
       <button class="btn btn-outline" onclick="limpiarTodo()">Borrar datos guardados</button>
     </div>
   </div>
 
+  <!-- FILTROS -->
   <div class="filters">
     <div class="filter-group span-2">
       <label>Buscar (separa varios términos con coma: ej. aceite, harina)</label>
-      <input type="text" id="filtroTexto" placeholder="Ej. comadre, 828ml, aceite..." oninput="renderTabla()" />
+      <input type="text" id="filtroTexto" placeholder="Ej. comadre, 828ml, aceite..." oninput="renderCatalogo()" />
     </div>
 
     <div class="filter-group" id="grupoRubro">
@@ -433,20 +663,21 @@
     </div>
 
     <div class="checkbox-group">
-      <input type="checkbox" id="soloDisponibles" checked onchange="renderTabla()" />
+      <input type="checkbox" id="soloDisponibles" checked onchange="renderCatalogo()" />
       <label for="soloDisponibles">Solo con disponibilidad &gt; 0</label>
     </div>
   </div>
 
+  <!-- BARRA DE PEDIDO -->
   <div class="selection-toolbar">
     <div class="selection-top">
       <div>
-        Productos marcados: <strong id="conteoMarcados">0</strong>
+        Productos en pedido: <strong id="conteoMarcados">0</strong>
       </div>
       <div class="btn-row" style="margin-top: 0;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="marcarVisibles(true)">Marcar visibles</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="limpiarMarcados()">Desmarcar todos</button>
-        <button type="button" class="btn btn-sm" id="btnSoloMarcados" onclick="alternarSoloMarcados()">Ver solo marcados</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="marcarVisibles(true)">Agregar visibles</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="limpiarMarcados()">Vaciar pedido</button>
+        <button type="button" class="btn btn-sm" id="btnSoloMarcados" onclick="alternarSoloMarcados()">Ver mi pedido</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="resetearFiltros()">Limpiar filtros</button>
       </div>
     </div>
@@ -459,29 +690,9 @@
     </div>
   </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th class="col-seleccion">Elegir</th>
-          <th class="col-cantidad">Cant.</th>
-          <th>Foto</th>
-          <th>Descripción</th>
-          <th>Categoría</th>
-          <th class="col-negocio oculta">Unidad Negocio</th>
-          <th>Unidad Manejo</th>
-          <th>Disponibilidad</th>
-          <th>Precio ($)</th>
-        </tr>
-      </thead>
-      <tbody id="tablaCuerpo">
-        <tr>
-          <td colspan="9" style="text-align:center; padding: 30px; color: #64748b;">
-            Cargando catálogo...
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <!-- CUADRÍCULA DE PRODUCTOS ESTILO FARMATODO -->
+  <div id="gridProductos" class="products-grid">
+    <div class="empty-state">Cargando catálogo...</div>
   </div>
 </div>
 
@@ -563,7 +774,7 @@
       document.getElementById('mostrarNegocio').checked = false;
       renderMultiDropdown('ddNegocio', 'btnMultiNegocio', productos.map(p => p.unidadNegocio), negociosSeleccionados, 'Todas las unidades', 'Negocio', true);
     }
-    renderTabla();
+    renderCatalogo();
   }
 
   function gestionarAcceso() {
@@ -755,7 +966,7 @@
 
     setStatus('statusExcel', `Productos cargados (${origenLabel}): ${productos.length}`);
     poblarFiltros();
-    renderTabla();
+    renderCatalogo();
   }
 
   async function cargarCatalogoRemoto() {
@@ -788,14 +999,14 @@
             }));
             setStatus('statusExcel', `Productos cargados (guardados): ${productos.length}`);
             poblarFiltros();
-            renderTabla();
+            renderCatalogo();
           } else {
-            renderTabla();
+            renderCatalogo();
           }
           resolve();
         };
-        req.onerror = () => { renderTabla(); resolve(); };
-      } catch (err) { renderTabla(); resolve(); }
+        req.onerror = () => { renderCatalogo(); resolve(); };
+      } catch (err) { renderCatalogo(); resolve(); }
     });
   }
 
@@ -847,7 +1058,7 @@
       await guardarFotoIndividual(files[i]);
     }
     await cargarFotosGuardadas();
-    renderTabla();
+    renderCatalogo();
     e.target.value = '';
   });
 
@@ -948,7 +1159,7 @@
     if (input.checked) setRef.add(input.value);
     else setRef.delete(input.value);
     actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
-    renderTabla();
+    renderCatalogo();
   }
 
   function seleccionarTodosMulti(ddId, btnId, textoDefecto, singular) {
@@ -959,7 +1170,7 @@
       setRef.add(cb.value);
     });
     actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
-    renderTabla();
+    renderCatalogo();
   }
 
   function limpiarMulti(ddId, btnId, textoDefecto, singular) {
@@ -967,7 +1178,7 @@
     setRef.clear();
     document.querySelectorAll(`#${ddId} input[type="checkbox"]`).forEach(cb => { cb.checked = false; });
     actualizarTextoMulti(btnId, setRef, textoDefecto, singular);
-    renderTabla();
+    renderCatalogo();
   }
 
   function poblarFiltros() {
@@ -1067,18 +1278,26 @@
     XLSX.writeFile(libro, `Catalogo_Precios_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
-  function toggleMarcarProducto(uid, checked) {
-    if (checked) {
-      productosMarcados.add(uid);
-      if (!cantidadesPedido[uid] || cantidadesPedido[uid] < 1) {
-        cantidadesPedido[uid] = 1;
-        const inputCant = document.getElementById(`cant_${CSS.escape(uid)}`);
-        if (inputCant) inputCant.value = 1;
-      }
-    } else {
+  /* FUNCIONES DE PEDIDO ESTILO CARRITO */
+  function agregarProducto(uid) {
+    productosMarcados.add(uid);
+    cantidadesPedido[uid] = 1;
+    actualizarContadorMarcados();
+    renderCatalogo();
+  }
+
+  function ajustarCantidad(uid, delta) {
+    const actual = parseFloat(cantidadesPedido[uid]) || 0;
+    const nueva = Math.max(0, actual + delta);
+    if (nueva <= 0) {
+      delete cantidadesPedido[uid];
       productosMarcados.delete(uid);
+    } else {
+      cantidadesPedido[uid] = nueva;
+      productosMarcados.add(uid);
     }
     actualizarContadorMarcados();
+    renderCatalogo();
   }
 
   function cambiarCantidadProducto(uid, valor) {
@@ -1086,13 +1305,10 @@
     if (!isNaN(num) && num > 0) {
       cantidadesPedido[uid] = num;
       productosMarcados.add(uid);
-      const chk = document.getElementById(`chk_${CSS.escape(uid)}`);
-      if (chk) chk.checked = true;
     } else {
       delete cantidadesPedido[uid];
       productosMarcados.delete(uid);
-      const chk = document.getElementById(`chk_${CSS.escape(uid)}`);
-      if (chk) chk.checked = false;
+      renderCatalogo();
     }
     actualizarContadorMarcados();
   }
@@ -1108,7 +1324,7 @@
       }
     });
     actualizarContadorMarcados();
-    renderTabla();
+    renderCatalogo();
   }
 
   function limpiarMarcados() {
@@ -1117,7 +1333,7 @@
     soloVerMarcados = false;
     actualizarBotonSoloMarcados();
     actualizarContadorMarcados();
-    renderTabla();
+    renderCatalogo();
   }
 
   function actualizarBotonSoloMarcados() {
@@ -1125,18 +1341,18 @@
     if (soloVerMarcados) {
       btn.classList.remove('btn-sm');
       btn.classList.add('btn-green', 'btn-sm');
-      btn.textContent = 'Mostrando solo marcados (ver todos)';
+      btn.textContent = 'Viendo mi pedido (ver todos)';
     } else {
       btn.classList.remove('btn-green');
       btn.classList.add('btn-sm');
-      btn.textContent = 'Ver solo marcados';
+      btn.textContent = 'Ver mi pedido';
     }
   }
 
   function alternarSoloMarcados() {
     soloVerMarcados = !soloVerMarcados;
     actualizarBotonSoloMarcados();
-    renderTabla();
+    renderCatalogo();
   }
 
   function resetearFiltros() {
@@ -1149,7 +1365,7 @@
     soloVerMarcados = false;
     actualizarBotonSoloMarcados();
     poblarFiltros();
-    renderTabla();
+    renderCatalogo();
   }
 
   function actualizarContadorMarcados() {
@@ -1183,7 +1399,7 @@
 
   async function copiarPedidoWhatsApp() {
     const texto = construirTextoWhatsApp();
-    if (!texto) return alert('Marca al menos un producto o coloca una cantidad mayor a 0.');
+    if (!texto) return alert('Agrega al menos un producto al pedido.');
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(texto);
@@ -1201,56 +1417,86 @@
 
   function abrirWhatsAppConPedido() {
     const texto = construirTextoWhatsApp();
-    if (!texto) return alert('Marca al menos un producto o coloca una cantidad mayor a 0.');
+    if (!texto) return alert('Agrega al menos un producto al pedido.');
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   }
 
-  function renderTabla() {
+  /* RENDERIZADO DE CUADRÍCULA ESTILO FARMATODO */
+  function renderCatalogo() {
     const verNegocio = rolActual === 'admin' && document.getElementById('mostrarNegocio').checked;
     const verSeleccion = document.getElementById('mostrarSeleccion').checked;
-
-    document.querySelectorAll('.col-negocio').forEach(el => el.classList.toggle('oculta', !verNegocio));
-    document.querySelectorAll('.col-seleccion').forEach(el => el.classList.toggle('oculta', !verSeleccion));
-    document.querySelectorAll('.col-cantidad').forEach(el => el.classList.toggle('oculta', !verSeleccion));
 
     const filtrados = obtenerFiltrados();
     actualizarContadorMarcados();
 
-    let cols = 7;
-    if (verSeleccion) cols += 2;
-    if (verNegocio) cols++;
-
-    const tbody = document.getElementById('tablaCuerpo');
+    const grid = document.getElementById('gridProductos');
     if (!filtrados.length) {
-      tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center; padding: 24px; color: #64748b;">No hay productos disponibles o no hay datos cargados aún.</td></tr>`;
+      grid.innerHTML = `<div class="empty-state">No hay productos disponibles con los filtros actuales o aún no se ha cargado el catálogo.</div>`;
       return;
     }
 
-    tbody.innerHTML = filtrados.map(p => {
+    grid.innerHTML = filtrados.map(p => {
       const imgUrl = obtenerFotoUrl(p);
+      const desc = p.descripcion || p.producto || 'Sin descripción';
       const celdaFoto = imgUrl
-        ? `<img src="${imgUrl}" alt="${p.descripcion || p.codigo}" class="prod-img" onerror="this.outerHTML='<div class=\\'no-img\\'>Sin imagen</div>'" />`
-        : `<div class="no-img">Sin imagen</div>`;
-      const isChecked = productosMarcados.has(p._uid) ? 'checked' : '';
-      const cantVal = cantidadesPedido[p._uid] !== undefined ? cantidadesPedido[p._uid] : '';
+        ? `<img src="${imgUrl}" alt="${desc.replace(/"/g, '&quot;')}" loading="lazy" onerror="this.outerHTML='<div class=\\'no-img-box\\'>Sin imagen</div>'" />`
+        : `<div class="no-img-box">Sin imagen</div>`;
+
+      const isSelected = productosMarcados.has(p._uid);
+      const cantVal = cantidadesPedido[p._uid] || 1;
       const uidEsc = String(p._uid).replace(/'/g, "\\'");
+      const dispClass = p.disponibilidad > 0 ? 'badge-disp' : 'badge-disp agotado';
+      const dispTexto = p.disponibilidad > 0 ? `Disp: ${p.disponibilidad}` : 'Agotado';
+
+      let controlHtml = '';
+      if (verSeleccion) {
+        if (!isSelected) {
+          controlHtml = `
+            <div class="card-action-area">
+              <button type="button" class="btn-add-farmatodo" onclick="agregarProducto('${uidEsc}')">
+                <span>+ Agregar</span>
+              </button>
+            </div>
+          `;
+        } else {
+          controlHtml = `
+            <div class="card-action-area">
+              <div class="qty-stepper">
+                <button type="button" class="stepper-btn" onclick="ajustarCantidad('${uidEsc}', -1)">−</button>
+                <input type="number" min="0" step="any" class="stepper-input" value="${cantVal}" onchange="cambiarCantidadProducto('${uidEsc}', this.value)" />
+                <button type="button" class="stepper-btn" onclick="ajustarCantidad('${uidEsc}', 1)">+</button>
+              </div>
+            </div>
+          `;
+        }
+      }
 
       return `
-        <tr>
-          <td class="col-seleccion ${verSeleccion ? '' : 'oculta'}">
-            <input type="checkbox" id="chk_${p._uid}" ${isChecked} onchange="toggleMarcarProducto('${uidEsc}', this.checked)" />
-          </td>
-          <td class="col-cantidad ${verSeleccion ? '' : 'oculta'}">
-            <input type="number" min="0" step="any" class="qty-input" id="cant_${p._uid}" value="${cantVal}" placeholder="0" oninput="cambiarCantidadProducto('${uidEsc}', this.value)" />
-          </td>
-          <td>${celdaFoto}</td>
-          <td>${p.descripcion || p.producto}</td>
-          <td>${p.categoria}</td>
-          <td class="col-negocio ${verNegocio ? '' : 'oculta'}">${p.unidadNegocio}</td>
-          <td>${p.unidadManejo}</td>
-          <td><span class="badge">${p.disponibilidad}</span></td>
-          <td class="price-cell">${formatearPrecio(p.precio)}</td>
-        </tr>
+        <div class="product-card ${isSelected ? 'selected-card' : ''}">
+          <div>
+            <div class="card-top-meta">
+              <span class="${dispClass}">${dispTexto}</span>
+              ${p.codigo ? `<span class="card-code">Cód: ${p.codigo}</span>` : ''}
+            </div>
+            <div class="card-img-box">
+              ${celdaFoto}
+            </div>
+          </div>
+
+          <div class="card-body">
+            ${p.categoria ? `<div class="card-cat">${p.categoria}</div>` : ''}
+            <div class="card-title" title="${desc.replace(/"/g, '&quot;')}">${desc}</div>
+            <div class="card-subinfo">
+              ${p.unidadManejo ? `Empaque: <strong>${p.unidadManejo}</strong>` : ''}
+            </div>
+            ${verNegocio && p.unidadNegocio ? `<div class="card-negocio">Unidad: ${p.unidadNegocio}</div>` : ''}
+          </div>
+
+          <div class="card-footer">
+            <div class="card-price">${formatearPrecio(p.precio)}</div>
+            ${controlHtml}
+          </div>
+        </div>
       `;
     }).join('');
   }
@@ -1264,7 +1510,7 @@
     cantidadesPedido = {};
     logoUrlActual = '';
     aplicarLogoEnVista('');
-    renderTabla();
+    renderCatalogo();
     if (db) {
       const tx1 = db.transaction('fotos', 'readwrite');
       tx1.objectStore('fotos').clear();
