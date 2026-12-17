@@ -427,9 +427,30 @@
       box-shadow: 0 8px 18px rgba(0,0,0,0.08);
       border-color: #cbd5e1;
     }
+    .product-card.en-oferta {
+      border: 1.5px solid #fca5a5;
+      background: #fffbfb;
+    }
     .product-card.selected-card {
       border: 2px solid var(--primary);
       background: #fcfdff;
+    }
+
+    /* Etiqueta de Oferta */
+    .badge-oferta {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+      z-index: 2;
     }
 
     /* Etiqueta superior de disponibilidad */
@@ -1159,12 +1180,16 @@
       const dispRaw = obtenerCampo(row, ['disponibilidad', 'existencia', 'stock', 'inventario']);
       const disponibilidad = parseFloat(String(dispRaw).replace(',', '.')) || 0;
       const precioRaw = obtenerCampo(row, ['precios en dolares', 'precio en dolares', 'precios en dólares', 'precio en dólares', 'precio', 'precio $', 'usd']);
+      const ofertaRaw = String(obtenerCampo(row, ['oferta', 'ofertas', 'promocion', 'promoción'])).trim();
+      const esOferta = normalizarTexto(ofertaRaw).includes('oferta');
 
       const item = {
         codigo, producto, descripcion, categoria,
         unidadNegocio, unidadManejo, disponibilidad,
         precio: precioRaw,
-        precioNum: parsearPrecioNumero(precioRaw)
+        precioNum: parsearPrecioNumero(precioRaw),
+        oferta: ofertaRaw,
+        esOferta
       };
       item._uid = claveUnicaProducto(item, idx);
       return item;
@@ -1210,6 +1235,8 @@
             productos = req.result.items.map((p, i) => ({
               ...p,
               precioNum: p.precioNum !== undefined ? p.precioNum : parsearPrecioNumero(p.precio),
+              oferta: p.oferta || '',
+              esOferta: p.esOferta !== undefined ? p.esOferta : normalizarTexto(p.oferta || '').includes('oferta'),
               _uid: p._uid || claveUnicaProducto(p, i)
             }));
             setStatus('statusExcel', `Productos cargados (guardados): ${productos.length}`);
@@ -1491,11 +1518,13 @@
   }
 
   function obtenerFiltrados() {
-    // 3. Si está viendo el pedido, mostrar TODO lo agregado sin importar los filtros activos
+    // Si está viendo el pedido, mostrar TODO lo agregado sin importar los filtros activos
     if (soloVerMarcados) {
       return productos
         .filter(p => productosMarcados.has(p._uid))
         .sort((a, b) => {
+          const ofertaDiff = (b.esOferta ? 1 : 0) - (a.esOferta ? 1 : 0);
+          if (ofertaDiff !== 0) return ofertaDiff;
           const descA = String(a.descripcion || a.producto || '').trim();
           const descB = String(b.descripcion || b.producto || '').trim();
           return descA.localeCompare(descB, 'es', { sensitivity: 'base' });
@@ -1504,10 +1533,17 @@
 
     return filtrarBase('')
       .sort((a, b) => {
+        // 1. Primero SIEMPRE los productos en Oferta
+        const ofertaDiff = (b.esOferta ? 1 : 0) - (a.esOferta ? 1 : 0);
+        if (ofertaDiff !== 0) return ofertaDiff;
+
+        // 2. Luego ordenar por Categoría
         const catA = String(a.categoria || '').trim();
         const catB = String(b.categoria || '').trim();
         const cmpCat = catA.localeCompare(catB, 'es', { sensitivity: 'base' });
         if (cmpCat !== 0) return cmpCat;
+
+        // 3. Finalmente por Descripción
         const descA = String(a.descripcion || a.producto || '').trim();
         const descB = String(b.descripcion || b.producto || '').trim();
         return descA.localeCompare(descB, 'es', { sensitivity: 'base' });
@@ -1531,6 +1567,7 @@
       fila['Unidad de manejo'] = p.unidadManejo;
       fila['Disponibilidad'] = p.disponibilidad;
       fila['Precio ($)'] = p.precio;
+      fila['Oferta'] = p.esOferta ? (p.oferta || 'OFERTA') : '';
       return fila;
     });
 
@@ -1540,7 +1577,7 @@
     XLSX.writeFile(libro, `Catalogo_Precios_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
-  /* 4. FUNCIONES DE PEDIDO CON LÍMITE MÁXIMO DE DISPONIBILIDAD */
+  /* FUNCIONES DE PEDIDO CON LÍMITE MÁXIMO DE DISPONIBILIDAD */
   function buscarProductoPorUid(uid) {
     return productos.find(p => p._uid === uid);
   }
@@ -1774,6 +1811,7 @@
       const uidEsc = String(p._uid).replace(/'/g, "\\'");
       const dispClass = maxDisp > 0 ? 'badge-disp' : 'badge-disp agotado';
       const dispTexto = maxDisp > 0 ? `Disp: ${maxDisp}` : 'Agotado';
+      const badgeOfertaHtml = p.esOferta ? `<span class="badge-oferta">🔥 Oferta</span>` : '';
 
       const subtotalLinea = isSelected && p.precioNum > 0
         ? `<span class="card-subtotal-item">Sub: $ ${(cantVal * p.precioNum).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`
@@ -1804,7 +1842,8 @@
       }
 
       return `
-        <div class="product-card ${isSelected ? 'selected-card' : ''}">
+        <div class="product-card ${isSelected ? 'selected-card' : ''} ${p.esOferta ? 'en-oferta' : ''}">
+          ${badgeOfertaHtml}
           <div>
             <div class="card-top-meta">
               <span class="${dispClass}">${dispTexto}</span>
